@@ -17,6 +17,7 @@ import { age } from "@/lib/staff";
 import { btnOutline, btnPrimary, card } from "@/components/site/layout";
 import { CallbackPicker } from "@/components/staff/callback-picker";
 import { chip, input, textarea } from "@/components/staff/field-styles";
+import { leadPushback } from "@/lib/lead-pushback";
 import { smartLead } from "@/lib/smart-lead";
 import { LEAD_WORKED_EVENT } from "@/lib/focus";
 import { SpeakButton } from "@/components/staff/speak-button";
@@ -1490,6 +1491,13 @@ function SmartLeadCard({
     type,
     new Date(),
   );
+  // what THIS lead will likely push back with, from its own records (src/lib/lead-pushback.ts)
+  const pushback = leadPushback(
+    { signals: row.signals, status: row.status, state: row.state, owner },
+    s.book.key,
+    type,
+    new Date(),
+  );
   const [copied, setCopied] = useState(false);
   const head = "text-xs font-semibold uppercase tracking-wide text-smoke";
   async function copy() {
@@ -1566,6 +1574,27 @@ function SmartLeadCard({
         </p>
       </div>
 
+      <div className="mt-5" data-lead-pushback>
+        <p className={head}>What this lead will likely say</p>
+        <ul className="mt-1.5 grid gap-2.5 lg:grid-cols-2">
+          {pushback.map((p) => (
+            <li
+              key={p.key}
+              className="rounded-xl bg-white p-3 ring-1 ring-line"
+              data-pushback={p.key}
+            >
+              <span className="block font-medium">&ldquo;{p.they}&rdquo;</span>
+              <span className="mt-0.5 block text-xs text-smoke">Why: {p.because}</span>
+              <span className="mt-1.5 block">{p.you}</span>
+              <span className="mt-1.5 block text-smoke">
+                <span className="font-semibold text-ink">Then ask: </span>
+                {p.ask}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div>
           <p className={head}>Who they are</p>
@@ -1586,7 +1615,7 @@ function SmartLeadCard({
               </li>
             ))}
           </ul>
-          <p className={cn(head, "mt-4")}>If they say</p>
+          <p className={cn(head, "mt-4")}>Any {s.book.label.replace(/^an? /, "")} might say</p>
           <ul className="mt-1.5 space-y-2.5">
             {s.book.pushback.map((p) => (
               <li key={p.they}>

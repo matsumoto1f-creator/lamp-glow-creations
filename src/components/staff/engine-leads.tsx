@@ -205,7 +205,8 @@ export function EngineLeads({
         // (Asad, 2026-11-25: searching a number found nothing because the tier was A and status New)
         if (tier && !query) q = q.eq("tier", tier);
         if (status && !query) q = q.eq("status", status);
-        if (isAdmin) {
+        // a search looks through every rep's leads too (a rep's own access still decides what they see)
+        if (isAdmin && !query) {
           const who = ownerScope(owner, repSlug);
           if (who.kind === "rep") q = q.eq("rep_slug", who.slug);
           if (who.kind === "none") q = q.is("rep_slug", null);
@@ -512,9 +513,10 @@ export function EngineLeads({
           ? "Each rep sees only the leads assigned to them."
           : "These are assigned to you; no other rep sees them."}{" "}
         Set the status after every call; it stamps the time. Nothing here dials or sends.
-        {query && (tier || status) && (
+        {query && (
           <span className="mt-1 block font-semibold text-ink" data-search-all>
-            Searching every tier and status for &quot;{query}&quot;.
+            Searching every tier and status{isAdmin ? " and every rep's leads" : ""} for &quot;
+            {query}&quot;.
           </span>
         )}
       </p>

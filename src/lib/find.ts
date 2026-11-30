@@ -42,7 +42,12 @@ export function orFilter(
     const pattern = `%${phoneDigits(t).split("").join("%")}%`;
     return phoneCols.map((c) => `${c}.ilike."${pattern}"`).join(",");
   }
-  return [...textCols, ...phoneCols].map((c) => `${c}.ilike."%${t}%"`).join(",");
+  // word by word, so "Gaudioso Contracting, Inc." finds "GAUDIOSO CONTRACTING INC" (2026-11-30)
+  const like = `%${t
+    .split(/[\s.,]+/)
+    .filter(Boolean)
+    .join("%")}%`;
+  return [...textCols, ...phoneCols].map((c) => `${c}.ilike."${like}"`).join(",");
 }
 
 /** What each kind of record is searched on. Columns a person can't see stay out. */

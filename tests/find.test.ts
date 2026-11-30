@@ -50,8 +50,25 @@ Deno.test("find: a name or email looks in the name, email and phone columns", ()
   const f = orFilter("gaudioso", c.text, c.phone)!;
   for (const col of ["business_name", "first_name", "last_name", "email", "phone"])
     assert(f.includes(`${col}.ilike."%gaudioso%"`), col);
-  assert(orFilter("gaudiosocontracting@gmail.com", c.text, c.phone)!.includes("@gmail.com"));
+  // an email is matched part by part, which still finds it exactly
+  assert(
+    orFilter("gaudiosocontracting@gmail.com", c.text, c.phone)!.includes(
+      'email.ilike."%gaudiosocontracting@gmail%com%"',
+    ),
+  );
 });
+
+Deno.test(
+  "find: a business name matches with or without its commas and periods (2026-11-30)",
+  () => {
+    const c = FIND_COLUMNS.engine;
+    assert(
+      orFilter("Gaudioso Contracting, Inc.", c.text, c.phone)!.includes(
+        'name.ilike."%Gaudioso%Contracting%Inc%"',
+      ),
+    );
+  },
+);
 
 Deno.test(
   "find: nothing that could break the filter gets through, and one letter searches nothing",

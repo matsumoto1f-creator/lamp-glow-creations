@@ -100,8 +100,20 @@ Deno.test("search: empty box searches nothing", () => {
 Deno.test("search: words match name, email, city, industry and phone", () => {
   assertEquals(
     searchFilter("Acme Roofing"),
-    'name.ilike."%Acme Roofing%",email.ilike."%Acme Roofing%",city.ilike."%Acme Roofing%",industry.ilike."%Acme Roofing%",phone.ilike."%Acme Roofing%"',
+    'name.ilike."%Acme%Roofing%",email.ilike."%Acme%Roofing%",city.ilike."%Acme%Roofing%",industry.ilike."%Acme%Roofing%",phone.ilike."%Acme%Roofing%"',
   );
+});
+
+Deno.test("search: commas and periods don't stop a business name matching (2026-11-30)", () => {
+  // the stored name has none; the pattern matches each word in order with anything between
+  assert(
+    searchFilter("GAUDIOSO CONTRACTING, INC.")!.startsWith(
+      'name.ilike."%GAUDIOSO%CONTRACTING%INC%"',
+    ),
+  );
+  const re = (f: string) => new RegExp("^" + f.replaceAll("%", ".*") + "$", "i");
+  for (const stored of ["GAUDIOSO CONTRACTING INC", "Gaudioso Contracting, Inc."])
+    assert(re("%GAUDIOSO%CONTRACTING%INC%").test(stored), stored);
 });
 
 Deno.test("search: filter syntax can't be injected", () => {

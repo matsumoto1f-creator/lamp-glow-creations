@@ -380,7 +380,11 @@ export function searchFilter(term: string): string | null {
     .replace(/\s+/g, " ")
     .trim();
   if (!t) return null;
-  const like = `%${t}%`;
+  // word by word, so "Gaudioso Contracting, Inc." finds "GAUDIOSO CONTRACTING INC" (Asad, 2026-11-30)
+  const like = `%${t
+    .split(/[\s.,]+/)
+    .filter(Boolean)
+    .join("%")}%`;
   const parts = ["name", "email", "city", "industry"].map((c) => `${c}.ilike."${like}"`);
   const digits = t.replace(/\D/g, "");
   parts.push(

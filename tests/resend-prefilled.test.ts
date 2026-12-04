@@ -34,7 +34,7 @@ Deno.test("resend: the application keeps its link, so the earlier emails still o
   // the token is only replaced when the same link cannot be made
   assert(resend.includes("const token = same ? null : newToken();"));
   assert(resend.includes("...(token ? { token_hash: await hashToken(token) } : {}),"));
-  assert(resend.includes("const url = same ?? applicationUrl(SITE_URL(), rep.slug, token);"));
+  assert(resend.includes('const url = same ?? personalUrl(SITE_URL(), rep.slug, token ?? "");'));
 });
 
 Deno.test("resend: one a rep filled in says so in the email", () => {

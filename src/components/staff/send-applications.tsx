@@ -7,7 +7,7 @@ import { tel } from "@/lib/engine-leads";
 import { btnOutline, btnPrimary, card } from "@/components/site/layout";
 import { chip, input, textarea } from "@/components/staff/field-styles";
 import {
-  applicationUrl,
+  applicationPdfUrl,
   cleanEmail,
   EMAIL_KIND_LABEL,
   EMAIL_KINDS,
@@ -188,7 +188,7 @@ export function SendApplications({
     businessName: sample?.business_name ?? "",
     repName: facingName || "Your name",
     note,
-    url: `${applicationUrl(origin(), sender || "you")}?i=…`,
+    url: `${applicationPdfUrl(origin(), sender || "you")}?i=…`,
     legalName: SITE.legalName,
     address: SITE.address,
     kind,

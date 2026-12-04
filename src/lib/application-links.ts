@@ -191,6 +191,17 @@ export function applicationPdfUrl(site: string, repSlug: string): string {
 }
 
 /**
+ * A merchant's personal link, as every email and copied link from a lead's page carries it:
+ * getlamp.app/application/<rep>/pdf?i=<token>, the one-page Working Capital Application with
+ * their details filled in and signed on the page. Asad, 2026-12-04: "I need all the funding
+ * applications that go out from the lead detail templates to be the one pager sheet form."
+ * Links sent before then (/application/<rep>?i=...) still open the step-by-step form.
+ */
+export function personalUrl(site: string, repSlug: string, token: string): string {
+  return `${applicationPdfUrl(site, repSlug)}?i=${token}`;
+}
+
+/**
  * The blank fillable form, for "Prefer paper? Download the PDF": the template with a field over
  * every box, made by
  * buildApplicationPdf(template, { text: {}, checked: {} }, "all", Inter). Rebuild it when the

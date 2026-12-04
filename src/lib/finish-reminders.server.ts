@@ -23,7 +23,7 @@ import {
   SITE_URL,
   SUPABASE_URL,
 } from "@/lib/funder-send.server";
-import { applicationUrl, reminderEmail } from "@/lib/application-links";
+import { applicationUrl, personalUrl, reminderEmail } from "@/lib/application-links";
 import { SITE } from "@/lib/site";
 import {
   ccFor,
@@ -169,7 +169,7 @@ function dueNow(leads: LeadRow[], invites: InviteRow[], now: Date, site: string)
       startedAt: i.started_at,
       lastAt: i.reminded_at,
       link: async (secret) =>
-        applicationUrl(site, i.rep_slug, await remindToken(secret, i.id, i.token_hash)),
+        personalUrl(site, i.rep_slug, await remindToken(secret, i.id, i.token_hash)),
     });
   }
   // a personal link first: when the same person has both, the rep's own link is the one to finish

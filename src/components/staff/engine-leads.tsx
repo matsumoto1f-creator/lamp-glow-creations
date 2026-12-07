@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ChevronRight,
   Copy,
@@ -25,6 +25,7 @@ import { Conversations } from "@/components/staff/conversations";
 import { localTime, openWord } from "@/lib/local-time";
 import { fitTo, joinSpoken, paperLink } from "@/lib/spoken-notes";
 import { SendApplications, type SendSeed } from "@/components/staff/send-applications";
+import { AddLead } from "@/components/staff/add-lead";
 import { postInvites } from "@/lib/post-invites";
 import { emailSourceLine } from "@/lib/engine-push";
 import {
@@ -186,6 +187,15 @@ export function EngineLeads({
   const [selected, setSelected] = useState<Set<number>>(new Set());
   // the lead whose page is open
   const [openId, setOpenId] = useState<number | null>(null);
+  // Add a lead: open, and a fresh form each time it opens
+  const [adding, setAdding] = useState(0);
+  const navigate = useNavigate();
+  /** Open a lead's page: here when it's in the list, otherwise by its own link. */
+  function openLead(id: number) {
+    setAdding(0);
+    if (rows?.some((r) => r.id === id)) return setOpenId(id);
+    void navigate({ to: "/staff", search: { view: "engine", elead: id } });
+  }
   // The send panel, keyed so picking again starts it fresh with the new picks.
   // leadId: opened from that lead's own page, so the panel shows there, next to the lead
   const [sending, setSending] = useState<{
@@ -525,6 +535,15 @@ export function EngineLeads({
         >
           Refresh
         </button>
+        <button
+          type="button"
+          className="rounded-full px-4 py-2 text-sm font-semibold text-smoke ring-1 ring-line hover:text-ink max-md:min-h-11 max-md:justify-self-start"
+          onClick={() => setAdding((n) => (n ? 0 : Date.now()))}
+          aria-pressed={adding > 0}
+          data-add-lead-toggle
+        >
+          Add a lead
+        </button>
         <p className="ml-auto text-sm text-smoke max-md:self-center max-md:justify-self-end">
           {isAdmin ? ownerLabel(owner, repSlug, reps) : "Your leads"}
           {rows && ` · ${rows.length}${rows.length === LIMIT ? "+" : ""}`}
@@ -546,6 +565,17 @@ export function EngineLeads({
           </span>
         )}
       </p>
+
+      {adding > 0 && (
+        <AddLead
+          key={adding}
+          isAdmin={isAdmin}
+          repSlug={repSlug}
+          reps={reps}
+          onOpen={openLead}
+          onClose={() => setAdding(0)}
+        />
+      )}
 
       {isAdmin && !focus && <UploadLeads reps={reps} onDone={() => setReload((n) => n + 1)} />}
 

@@ -31,6 +31,8 @@ import { watching } from "@/lib/team-lead";
 import { FileOffers } from "@/components/staff/file-offers";
 import { FileSend } from "@/components/staff/file-send";
 import { QuickOnly } from "@/components/staff/quick-only";
+import { Conversations } from "@/components/staff/conversations";
+import { isSheetImport } from "@/lib/sheet-import";
 import { StaffDocUpload } from "@/components/staff/staff-doc-upload";
 import { DriveLink } from "@/components/staff/drive-link";
 
@@ -50,6 +52,8 @@ type FileRow = {
   phone_consent_at: string | null;
   phone_consent_text: string | null;
   staff_notes: string | null;
+  /** utm.source "sheet_import": a deal loaded from Stevie's sheet (lib/sheet-import.ts). */
+  utm?: Record<string, unknown> | null;
   created_at: string;
   assigned_at: string | null;
   submitted_at: string | null;
@@ -80,7 +84,7 @@ type DocRow = {
 };
 
 const FILE_COLUMNS =
-  "id,user_id,status,rep_slug,answers,first_name,business_name,phone,email,amount_requested,purpose,phone_consent_at,phone_consent_text,staff_notes,created_at,assigned_at,submitted_at,funded_at,closed_at";
+  "id,user_id,status,rep_slug,answers,first_name,business_name,phone,email,amount_requested,purpose,phone_consent_at,phone_consent_text,staff_notes,utm,created_at,assigned_at,submitted_at,funded_at,closed_at";
 
 const DOC_TAG: Record<DocStatus, string> = {
   received: "To review",
@@ -433,7 +437,13 @@ export function FileView({
         </div>
       </div>
       {/* no full application on the file (null once loaded; RESTRICTED is a lead who can't see it) */}
-      {full === null && (
+      {full === null && isSheetImport(file.utm) && (
+        <p className="mt-3 text-sm text-smoke" data-sheet-import>
+          Imported from Stevie&apos;s sheet: there&apos;s no application on Lamp for this deal yet.
+          Use Notes &amp; calls and We spoke to record what happens next.
+        </p>
+      )}
+      {full === null && !isSheetImport(file.utm) && (
         <QuickOnly
           fileId={file.id}
           firstName={file.first_name}
@@ -441,6 +451,7 @@ export function FileView({
         />
       )}
       <NextStep fileId={file.id} />
+      <Conversations fileId={file.id} defaultName={file.first_name} />
 
       {file.user_id === null && (
         <p className="mt-4 rounded-xl bg-sand px-4 py-3 text-sm" data-unclaimed>

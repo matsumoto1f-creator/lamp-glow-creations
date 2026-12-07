@@ -36,6 +36,7 @@ import {
 import { paperLink } from "@/lib/spoken-notes";
 import { inviteIdOf, REMIND_TOKEN, remindToken, sameText } from "@/lib/finish-reminders";
 import { remindSecret } from "@/lib/remind-secret.server";
+import { isSheetImport } from "@/lib/sheet-import";
 import {
   applicationUrl,
   isEmailKind,
@@ -682,6 +683,8 @@ export async function applicationInvites(request: Request): Promise<Response> {
   if (body.kind !== undefined && !isEmailKind(body.kind))
     return json(400, { error: "Unknown kind of email." });
   const kind: EmailKind = body.kind ?? "apply";
+  // sent from a lead's own page right after the call (not the list's bulk Send): a conversation
+  const afterCall = body.after_call === true && recipients.length === 1;
   if (recipients.length > MAX_RECIPIENTS)
     return json(400, { error: `At most ${MAX_RECIPIENTS} at a time.` });
 
@@ -883,6 +886,16 @@ export async function applicationInvites(request: Request): Promise<Response> {
     const filled = reused && kind === "apply" && !!again?.draft_saved_at;
 
     if (channel === "link") {
+      // Start application on a lead's page: the rep is on the phone with them right now
+      if (afterCall && lead)
+        await logConversation(svc, {
+          leadId: lead.id,
+          userId: who.userId,
+          repSlug: rep.slug,
+          source: "start_application",
+          kind,
+          inviteId,
+        });
       results.push({
         index,
         status: "link",
@@ -942,6 +955,16 @@ export async function applicationInvites(request: Request): Promise<Response> {
     await svc.from("application_invites").update({ email_message_id: sent.id }).eq("id", inviteId);
     // keep the address on the lead for next time (the engine's own columns: service role only)
     if (lead && !lead.email) await svc.from("engine_leads").update({ email }).eq("id", lead.id);
+    // an email picked on the lead's own page goes out right after a real call
+    if (afterCall && lead)
+      await logConversation(svc, {
+        leadId: lead.id,
+        userId: who.userId,
+        repSlug: rep.slug,
+        source: "email",
+        kind,
+        inviteId,
+      });
     results.push({
       index,
       status: "sent",
@@ -951,6 +974,66 @@ export async function applicationInvites(request: Request): Promise<Response> {
   }
 
   return json(200, { results });
+}
+
+/** How each email reads as the outcome of the call it followed. */
+export const KIND_OUTCOME: Record<EmailKind, string> = {
+  apply: "applying",
+  thanks: "other",
+  later: "not_now",
+  options: "interested",
+  offer: "has_offer",
+};
+
+/**
+ * Records the conversation an email or Start application on a lead's page followed. When the rep
+ * pressed We spoke on that lead in the last 30 minutes, the email is added to that row instead of
+ * making a second one. Never fails the send: a missing table (SQL not run yet) is ignored.
+ */
+export async function logConversation(
+  svc: Svc,
+  o: {
+    leadId: number;
+    userId: string;
+    repSlug: string;
+    source: "email" | "start_application";
+    kind: EmailKind;
+    inviteId: string | undefined;
+  },
+): Promise<void> {
+  try {
+    const since = new Date(Date.now() - 30 * 60_000).toISOString();
+    const recent = await svc
+      .from("conversations" as never)
+      .select("id")
+      .eq("engine_lead_id", o.leadId)
+      .eq("logged_by", o.userId)
+      .eq("source", "logged")
+      .is("email_kind", null)
+      .gte("happened_at", since)
+      .order("happened_at", { ascending: false })
+      .limit(1);
+    if (recent.error) return;
+    const row = (recent.data as { id: number }[] | null)?.[0];
+    const email = { email_kind: o.kind, invite_id: o.inviteId ?? null };
+    if (row) {
+      await svc
+        .from("conversations" as never)
+        .update(email as never)
+        .eq("id", row.id);
+      return;
+    }
+    await svc.from("conversations" as never).insert({
+      engine_lead_id: o.leadId,
+      rep_slug: o.repSlug,
+      logged_by: o.userId,
+      outcome: o.source === "start_application" ? "applying" : KIND_OUTCOME[o.kind],
+      source: o.source,
+      ...email,
+    } as never);
+  } catch {
+    /* the send went out; the log is not worth failing it */
+  }
 }
 
 // ---------- POST /api/application/open (anyone with the link) ----------
@@ -1983,7 +2066,7 @@ export async function finishApplicationNudge(request: Request): Promise<Response
   const [appRow, details, recent] = await Promise.all([
     svc
       .from("applications")
-      .select("id,user_id,rep_slug,first_name,business_name,email,phone")
+      .select("id,user_id,rep_slug,first_name,business_name,email,phone,utm")
       .eq("id", appId)
       .maybeSingle(),
     svc
@@ -2012,6 +2095,12 @@ export async function finishApplicationNudge(request: Request): Promise<Response
   } | null;
   if (!app) return json(404, { error: "We couldn't find that file." });
   if (details.data) return json(409, { error: "This file already has the full application." });
+  // Lamp's own deals from Stevie's sheet: the email says they checked their options on
+  // getlamp.app, which they didn't
+  if (isSheetImport((app as { utm?: unknown }).utm))
+    return json(409, {
+      error: "This deal was imported from Stevie's sheet, so it doesn't get the finish email.",
+    });
   if ((recent.data ?? []).length) return json(429, { error: "Already sent in the last day." });
   const to = cleanEmail(app.email) || (await emailOf(svc, app.user_id)) || "";
   if (!EMAIL_RE.test(to)) return json(409, { error: "This file has no email address." });

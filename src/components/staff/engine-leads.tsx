@@ -21,6 +21,8 @@ import { leadPushback } from "@/lib/lead-pushback";
 import { smartLead } from "@/lib/smart-lead";
 import { LEAD_WORKED_EVENT } from "@/lib/focus";
 import { SpeakButton } from "@/components/staff/speak-button";
+import { Conversations } from "@/components/staff/conversations";
+import { localTime, openWord } from "@/lib/local-time";
 import { fitTo, joinSpoken, paperLink } from "@/lib/spoken-notes";
 import { SendApplications, type SendSeed } from "@/components/staff/send-applications";
 import { postInvites } from "@/lib/post-invites";
@@ -167,6 +169,14 @@ export function EngineLeads({
   // "" shows every type in one list; a type narrows the loaded list without a reload
   const [kind, setKind] = useState<LeadType | "">("");
   const [search, setSearch] = useState("");
+  // only leads inside calling hours on their own clock (weekdays 9 to 5)
+  const [openOnly, setOpenOnly] = useState(false);
+  // the minute, so each lead's clock and Open now move on their own
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
   // what the list was last loaded for: the box waits for a pause in typing
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -294,7 +304,9 @@ export function EngineLeads({
 
   // Do-not-call leads never get a link (the server refuses them too).
   const canPick = (r: Row) => r.status !== "do_not_call";
-  const shown = rows && kind ? rows.filter((r) => leadType(r.signals) === kind) : rows;
+  const byKind = rows && kind ? rows.filter((r) => leadType(r.signals) === kind) : rows;
+  const shown =
+    byKind && openOnly ? byKind.filter((r) => localTime(r.state, now)?.open === true) : byKind;
   const pickable = (shown ?? []).filter(canPick);
   const allPicked = pickable.length > 0 && pickable.every((r) => selected.has(r.id));
   const somePicked = pickable.some((r) => selected.has(r.id));
@@ -495,6 +507,19 @@ export function EngineLeads({
         </label>
         <button
           type="button"
+          aria-pressed={openOnly}
+          className={cn(
+            "rounded-full px-4 py-2 text-sm font-semibold ring-1 max-md:min-h-11 max-md:justify-self-start",
+            openOnly ? "bg-forest text-white ring-forest" : "text-smoke ring-line hover:text-ink",
+          )}
+          onClick={() => setOpenOnly((v) => !v)}
+          title="Only leads inside 9 to 5 on a weekday, on their own clock"
+          data-open-now
+        >
+          Open now
+        </button>
+        <button
+          type="button"
           className="rounded-full px-4 py-2 text-sm font-semibold text-smoke ring-1 ring-line hover:text-ink max-md:min-h-11 max-md:justify-self-start"
           onClick={() => setReload((n) => n + 1)}
         >
@@ -503,7 +528,8 @@ export function EngineLeads({
         <p className="ml-auto text-sm text-smoke max-md:self-center max-md:justify-self-end">
           {isAdmin ? ownerLabel(owner, repSlug, reps) : "Your leads"}
           {rows && ` · ${rows.length}${rows.length === LIMIT ? "+" : ""}`}
-          {rows && kind && ` · ${shown?.length ?? 0} ${LEAD_TYPE_LABEL[kind].toLowerCase()}`}
+          {rows && kind && ` · ${byKind?.length ?? 0} ${LEAD_TYPE_LABEL[kind].toLowerCase()}`}
+          {rows && openOnly && ` · ${shown?.length ?? 0} open now`}
         </p>
       </div>
 
@@ -717,6 +743,7 @@ export function EngineLeads({
                     </td>
                     <td className="px-4 py-3 text-smoke">
                       {[r.city, r.state].filter(Boolean).join(", ") || "—"}
+                      <TheirTime state={r.state} now={now} />
                     </td>
                     <td className="max-w-[18rem] px-4 py-3 text-smoke">
                       {(() => {
@@ -813,6 +840,7 @@ export function EngineLeads({
             <LeadPage
               key={openRow.id}
               row={openRow}
+              convReload={reload}
               isAdmin={isAdmin}
               reps={reps}
               saving={saving === openRow.id}
@@ -958,6 +986,10 @@ function LeadCard({
           </span>
         )}
         <span className="text-smoke tabular-nums">Found {r.first_found ?? age(r.pushed_at)}</span>
+        {(r.city || r.state) && (
+          <span className="text-smoke">{[r.city, r.state].filter(Boolean).join(", ")}</span>
+        )}
+        <TheirTime state={r.state} now={new Date()} inline />
       </div>
 
       {(ask || rest) && (
@@ -1038,6 +1070,30 @@ function sendSeed(r: Row): SendSeed {
   };
 }
 
+/** The lead's own time and whether they're open, from its state; nothing when the state is unknown. */
+function TheirTime({ state, now, inline }: { state: string | null; now: Date; inline?: boolean }) {
+  const t = localTime(state, now);
+  if (!t) return null;
+  return (
+    <span
+      className={cn(
+        inline ? "inline-flex" : "mt-0.5 flex",
+        "items-center gap-1.5 text-xs tabular-nums",
+      )}
+      data-their-time={t.open ? "open" : "closed"}
+      title="Their local time, from the lead's state"
+    >
+      <span
+        className={cn("size-2 shrink-0 rounded-full", t.open ? "bg-forest" : "bg-smoke/40")}
+        aria-hidden
+      />
+      <span>
+        {t.label} · {openWord(t)}
+      </span>
+    </span>
+  );
+}
+
 /** One lead in full: the contact the rep gets on the call, then everything the engine knows. */
 function LeadPage({
   row,
@@ -1050,6 +1106,7 @@ function LeadPage({
   onSave,
   onSend,
   sendPanel,
+  convReload = 0,
 }: {
   row: Row;
   isAdmin: boolean;
@@ -1063,8 +1120,12 @@ function LeadPage({
   onSend?: ((kind: EmailKind) => void) | undefined;
   /** The email being written for this lead, shown under its contact. */
   sendPanel?: ReactNode;
+  /** Bumped after an email goes out, so its conversation shows. */
+  convReload?: number;
 }) {
   const [starting, setStarting] = useState(false);
+  // Start application logs the conversation on the server; this shows it here
+  const [convTick, setConvTick] = useState(0);
   // where the engine's address came from, to confirm on the call
   const emailSource = emailSourceLine(row.email_confidence, row.email_method);
   const why = splitWhy(row.reason);
@@ -1114,6 +1175,8 @@ function LeadPage({
       const [res] = await postInvites({
         action: "send",
         ...(isAdmin && row.rep_slug ? { rep_slug: row.rep_slug } : {}),
+        // on the phone with them now: logs the conversation (Talked to)
+        after_call: true,
         recipients: [{ ...seed, channel: "link" }],
       });
       if (!res?.url) throw new Error(res?.detail || "Couldn't make the application link.");
@@ -1123,6 +1186,7 @@ function LeadPage({
       if (tab) tab.location.href = url;
       else window.location.href = url;
       setMsg({ ok: true, text: "Paper application opened in a new tab. Fill it in with them." });
+      setConvTick((t) => t + 1);
     } catch (e) {
       tab?.close();
       setMsg({ ok: false, text: e instanceof Error ? e.message : "Couldn't start it. Try again." });
@@ -1150,6 +1214,7 @@ function LeadPage({
             .filter(Boolean)
             .join(" · ")}
         </SheetDescription>
+        <TheirTime state={row.state} now={new Date()} />
         <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
           {type && (
             <span className="rounded-full bg-sand px-2.5 py-1 font-semibold">
@@ -1369,6 +1434,11 @@ function LeadPage({
         )}
       </section>
       {sendPanel}
+      <Conversations
+        leadId={row.id}
+        defaultName={row.contact_name}
+        reload={convReload + convTick}
+      />
 
       <div className="mt-6">
         <LeadDetail row={row} />

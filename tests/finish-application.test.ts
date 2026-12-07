@@ -60,7 +60,8 @@ Deno.test(
   "file page: says plainly when only the quick answers exist, and a failed check doesn't",
   () => {
     assert(fileView.includes('? "Quick answers PDF"'));
-    assert(fileView.includes("{full === null && ("));
+    // (since 2026-12-07 a deal imported from Stevie's sheet gets its own line instead)
+    assert(fileView.includes("{full === null && !isSheetImport(file.utm) && ("));
     assert(fileView.includes("canSend={!watching(isAdmin, repSlug, file.rep_slug)}"));
     assert(quick.includes("Nothing is hidden: it hasn&apos;t been given yet."));
     // an error is undefined (unknown), never null ("not filled in")

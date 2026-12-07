@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { stamp } from "@/lib/staff";
+import { isSheetImport } from "@/lib/sheet-import";
 
 /**
  * How a file came in, so nobody wonders whose deal it is: the personal link a rep sent (who
  * sent it, when it went out, was opened, started and signed), a rep's public link (step by
  * step or the one-page form), the website's full application (getlamp.app/application, no rep),
- * or the website's older quick application. Reads what the database already keeps on the
+ * the website's older quick application, or a deal imported from Stevie's sheet. Reads what the database already keeps on the
  * file (invite_id, source_rep_slug, utm) and on the link (application_invites).
  */
 
@@ -96,6 +97,10 @@ export function CameIn({ fileId, reps }: { fileId: string; reps: TeamRep[] }) {
         setLine(
           `The website's application (getlamp.app/application) · signed ${stamp(src.created_at)}`,
         );
+        return;
+      }
+      if (isSheetImport(utm)) {
+        setLine(`Imported from Stevie's sheet · ${stamp(src.created_at)}`);
         return;
       }
       const ref = typeof utm["ref"] === "string" ? utm["ref"] : null;

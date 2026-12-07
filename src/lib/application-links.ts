@@ -91,6 +91,8 @@ export type SendRequest =
       note?: string;
       /** Which email; missing means "apply". */
       kind?: EmailKind;
+      /** Sent from a lead's own page right after a call: it logs the conversation (Talked to). */
+      after_call?: boolean;
       recipients: Recipient[];
     }
   | { action: "resend"; invite_id: string; channel: Channel; note?: string }

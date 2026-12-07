@@ -164,6 +164,8 @@ export function SendApplications({
         ...(isAdmin ? { rep_slug: sender } : {}),
         note: note.trim(),
         ...(kind === "apply" ? {} : { kind }),
+        // opened from a lead's own page, where the rep picks the email right after the call
+        ...(startKind && recipients.length === 1 ? { after_call: true } : {}),
         recipients,
       });
       // results carry the index into this request's recipients, not into the panel's rows

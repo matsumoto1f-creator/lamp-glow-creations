@@ -9,10 +9,13 @@ import { nyDay } from "@/lib/calendar";
 import {
   CADENCE_OWNER,
   icsFeed,
+  missingFunction,
   nextStep,
+  stopSignals,
   type CadenceLead,
   type FeedItem,
   type MarkedTouch,
+  type StopSignal,
 } from "@/lib/cadence";
 
 const TOKEN = /^[A-Za-z0-9_-]{32,80}$/;
@@ -84,6 +87,12 @@ export async function feedGet(request: Request): Promise<Response> {
         r.sent,
       ]),
     );
+    // replies and do-not-contact marks drop a lead from the calendar; only the reply step not
+    // being run yet is let through (the feed then works as it did before it)
+    const stops = await db.rpc("follow_up_stop_signals" as never);
+    if (stops.error && !missingFunction(stops.error.code))
+      return json(500, { error: stops.error.message });
+    const stopBy = stopSignals(stops.error ? [] : ((stops.data ?? []) as unknown as StopSignal[]));
     const marked = (touches.data ?? []) as unknown as (MarkedTouch & { engine_lead_id: number })[];
     const talked = (talks.data ?? []) as unknown as {
       engine_lead_id: number;
@@ -104,6 +113,7 @@ export async function feedGet(request: Request): Promise<Response> {
           talkedSince: talked.some(
             (c) => c.engine_lead_id === l.id && Date.parse(c.happened_at) >= since,
           ),
+          ...stopBy.get(l.id),
         },
         today,
       );

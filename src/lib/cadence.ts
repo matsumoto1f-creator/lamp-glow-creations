@@ -101,7 +101,34 @@ export type Signals = {
   talkedSince: boolean;
   /** false when the lead has no email address: its email touches are skipped */
   hasEmail?: boolean;
+  /** a reply to Lamp's email from this lead's address since it started (follow_up_stops) */
+  repliedSince?: boolean;
+  /** another lead with the same email or phone is marked do-not-call (follow_up_stops) */
+  doNotContact?: boolean;
 };
+
+/** One row of follow_up_stops / follow_up_stop_signals: only leads with a signal come back. */
+export type StopSignal = {
+  engine_lead_id: number;
+  replied_at: string | null;
+  do_not_contact: boolean | null;
+};
+
+/** The reply and do-not-contact signals by lead, ready to spread into Signals. */
+export function stopSignals(
+  rows: readonly StopSignal[],
+): Map<number, Pick<Signals, "repliedSince" | "doNotContact">> {
+  return new Map(
+    rows.map((r) => [
+      r.engine_lead_id,
+      { repliedSince: !!r.replied_at, doNotContact: r.do_not_contact === true },
+    ]),
+  );
+}
+
+/** The error codes for a database function that doesn't exist yet (its SQL step hasn't been run). */
+export const missingFunction = (code: string | undefined) =>
+  code === "PGRST202" || code === "42883";
 
 export type Step =
   | { state: "due"; touch: Touch; on: string; late: boolean }
@@ -123,9 +150,10 @@ export function stopReason(
   s: Signals,
 ): string | null {
   if (l.stopped_at) return l.stop_reason ?? "removed";
-  if (l.status === "do_not_call") return "do_not_contact";
+  if (l.status === "do_not_call" || s.doNotContact) return "do_not_contact";
   if (DONE_STATUS.has(l.status)) return "status";
   if (s.talkedSince || marked.some((m) => m.outcome === "talked")) return "talked";
+  if (s.repliedSince) return "replied";
   return null;
 }
 

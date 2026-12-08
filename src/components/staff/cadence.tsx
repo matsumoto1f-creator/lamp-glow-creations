@@ -13,13 +13,17 @@ import {
   OUTCOME_LABEL,
   STOP_LABEL,
   TOUCHES,
+  missingFunction,
   nextStep,
+  stopSignals,
   type CadenceLead,
   type MarkedTouch,
   type Outcome,
   type Step,
+  type StopSignal,
   type Touch,
 } from "@/lib/cadence";
+import { REPLY_SOURCE } from "@/lib/email-replies";
 
 /**
  * Staff > My follow-ups: Asad's seven-touch cadence (src/lib/cadence.ts). Only the user on the rep
@@ -74,7 +78,7 @@ export function Cadence({ userId }: { userId: string }) {
     const sb = getSupabase();
     if (!sb) return;
     setError(null);
-    const [on, touches, sent, feedRow] = await Promise.all([
+    const [on, touches, sent, feedRow, stops] = await Promise.all([
       sb
         .from("follow_up_leads" as never)
         .select("engine_lead_id,started_on,stopped_at,stop_reason"),
@@ -84,6 +88,7 @@ export function Cadence({ userId }: { userId: string }) {
         .from("follow_up_feed" as never)
         .select("token")
         .maybeSingle(),
+      sb.rpc("follow_up_stops" as never),
     ]);
     const err = on.error ?? touches.error ?? sent.error;
     if (err) {
@@ -95,6 +100,17 @@ export function Cadence({ userId }: { userId: string }) {
       setRows([]);
       return;
     }
+    // A reply or a do-not-contact mark must never be missed quietly: only the reply step not being
+    // run yet lets the list show, and then it says so.
+    if (stops.error && !missingFunction(stops.error.code)) {
+      setError(stops.error.message);
+      setRows([]);
+      return;
+    }
+    const notice = stops.error
+      ? "Replies and do-not-contact marks on other leads don't stop a cadence yet: run supabase/migrations/20261208150000_follow_up_replies.sql."
+      : null;
+    const stopBy = stopSignals((stops.data ?? []) as unknown as StopSignal[]);
     const enrolled = (on.data ?? []) as unknown as {
       engine_lead_id: number;
       started_on: string;
@@ -121,6 +137,8 @@ export function Cadence({ userId }: { userId: string }) {
         .select("id,name,city,state,phone,status,email,contact_email")
         .eq("rep_slug", CADENCE_OWNER)
         .in("status", OPEN_STATUSES)
+        // someone who wrote back is answered from Email replies, not put on a cold cadence
+        .neq("source", REPLY_SOURCE)
         .order("id", { ascending: true })
         .limit(500),
     ]);
@@ -160,6 +178,7 @@ export function Cadence({ userId }: { userId: string }) {
             talkedSince: talked.some(
               (t) => t.engine_lead_id === lead.id && Date.parse(t.happened_at) >= since,
             ),
+            ...stopBy.get(lead.id),
           },
           nyDay(Date.now()),
         ),
@@ -169,6 +188,7 @@ export function Cadence({ userId }: { userId: string }) {
     const taken = new Set(ids);
     setWaiting(((open.data ?? []) as Lead[]).filter((l) => !taken.has(l.id)));
     setFeed((feedRow.data as { token: string } | null)?.token ?? null);
+    setError(notice);
   }, []);
 
   useEffect(() => {
@@ -248,8 +268,9 @@ export function Cadence({ userId }: { userId: string }) {
           <p className="max-w-2xl text-sm text-smoke">
             Seven touches over {LAST_DAY} business days: email day 1, call day 2, email day 4, call
             day 6, email day 9, call day 11, last call day 15. The emails count once the engine
-            sends them after your approval. A real conversation, a do-not-contact mark or a lead
-            moving on ends it. Only your account sees this.
+            sends them after your approval. A reply to the email, a real conversation, a
+            do-not-contact mark on any lead with the same email or phone, or the lead moving on ends
+            it. Only your account sees this.
           </p>
         </div>
         <button
@@ -324,8 +345,9 @@ export function Cadence({ userId }: { userId: string }) {
               Not started <span className="text-smoke">({waiting.length})</span>
             </h3>
             <p className="mt-1 text-sm text-smoke">
-              Your open engine leads that aren't on the cadence. Each lead takes four calls, so 200
-              calls a day carries about 50 new leads a day.
+              Your open engine leads that aren't on the cadence. Replies to Lamp's email stay in
+              Email replies. Each lead takes four calls, so 200 calls a day carries about 50 new
+              leads a day.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {START_SIZES.map((n) => (

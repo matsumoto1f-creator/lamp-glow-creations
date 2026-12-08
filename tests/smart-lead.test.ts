@@ -111,6 +111,60 @@ Deno.test("timing: a fresh permit is a reason to call now, an old one isn't", ()
   assertEquals(timingFrom(null, today), []);
 });
 
+// Funders differ, and many advances take a fixed daily or weekly debit, so nothing the rep says may
+// describe how payback works (src/lib/lead-pushback.ts, header). These match the ways it was said:
+// paid back from sales, a share of what comes in, busy weeks pay more, not a fixed bill.
+const PAYBACK_HOW = [
+  /\b(paid|pays?|paying) (it )?back (as|from|out of|through|over)\b/i,
+  /\bpayments? (follow|come out|come from|shrink|flex|go (up|down))/i,
+  /\b(share|cut|percent(age)?) of (your|the|daily|each|what)\b/i,
+  /\b(busy|slow|rainy|sunny|good|bad) (days?|weeks?|months?) (pay|take)s?\b/i,
+  /\bfixed (daily |weekly |monthly )?(bill|payment|debit)s?\b/i,
+  /\bfollows? (your |the )?sales\b/i,
+];
+const saysHowPaybackWorks = (text: string) => PAYBACK_HOW.some((re) => re.test(text));
+
+Deno.test("no pushback answer or level move says how payback works", () => {
+  const said: string[] = [];
+  for (const b of PLAYBOOKS)
+    for (const p of b.pushback) if (saysHowPaybackWorks(p.you)) said.push(`${b.key}: ${p.you}`);
+  // the card's levels: no advance on record starts at 1, an advance on record at 2
+  const levels = [[], [{ signal_type: "mca_ucc", signal_date: "2026-06-01" }]].map(
+    (signals) => smartLead({ signals }, "ucc", day("2026-11-09")).level,
+  );
+  assertEquals(
+    levels.map((l) => l.n),
+    [1, 2],
+  );
+  for (const l of levels) if (saysHowPaybackWorks(l.move)) said.push(`level ${l.n}: ${l.move}`);
+  assertEquals(said, []);
+});
+
+Deno.test(
+  "the payback check catches the answers it replaced, and lets Lamp's own line through",
+  () => {
+    // the words on the card until 2026-12-08
+    for (const old of [
+      "That gap is what this covers, and it's paid back out of the deposits coming in.",
+      "It's an advance against money your customers already owe you, paid back as those payments come in, not a fixed bill every month.",
+      "For a lift or a hire, this is paid back from the jobs it brings in, not on a fixed monthly bill.",
+      "That's why this is paid back as a share of what comes in. Busy weeks pay more, slow weeks less.",
+      "That's exactly why payments come out as a small share of daily card sales: a slow day takes less, a busy day more.",
+      "The rooms you fix now are the ones that book at a better rate when it's busy. This is paid back from that revenue.",
+      "That's why payments follow your sales: rainy weeks pay less, sunny weeks more.",
+      "They know how it works. Show how fast it funds and how it's paid back from sales, and what's different from last time.",
+    ])
+      assert(saysHowPaybackWorks(old), old);
+    for (const fine of [
+      "Lamp brings back real offers and shows them side by side in dollars: what you get and what you pay back.",
+      "A funder filed on them 140 days ago, so it's likely about half paid down.",
+      "This carries you from the first payroll to the first payments.",
+      "This covers everything else, like a repair or an insurance payment.",
+    ])
+      assert(!saysHowPaybackWorks(fine), fine);
+  },
+);
+
 Deno.test("no playbook says loan, and every one is complete", () => {
   for (const b of PLAYBOOKS) {
     const all = JSON.stringify(b);

@@ -120,11 +120,28 @@ Deno.test("winter slows a cold-winter trade, but not in a warm state or a year-r
   const w = (book: string, state: string, when: Date) =>
     keys(leadPushback({ ...named, state, signals: [] }, book, null, when));
   assert(w("contractor", "NY", JAN).includes("slow_season"));
-  assert(w("landscaping", "NJ", JAN).includes("slow_season"));
   assert(!w("contractor", "FL", JAN).includes("slow_season"));
   assert(!w("restaurant", "NY", JAN).includes("slow_season"));
   assert(!w("contractor", "NY", NOV).includes("slow_season"));
 });
+
+Deno.test(
+  "towing, car washes and landscapers never hear it's slow in winter: it's their busy time",
+  () => {
+    // their own winter notes: storms, ice and salt bring towing and car washes their biggest days,
+    // and landscapers in cold places plow and salt
+    const DEC = new Date("2026-12-08T15:00:00Z");
+    for (const book of ["towing", "car_wash", "landscaping"])
+      for (const when of [DEC, JAN])
+        for (const state of ["NJ", "NY", "MI"])
+          assert(
+            !keys(leadPushback({ ...named, state, signals: [] }, book, null, when)).includes(
+              "slow_season",
+            ),
+            `${book} in ${state}, ${when.toISOString().slice(0, 10)}`,
+          );
+  },
+);
 
 Deno.test("the last call shapes the opening", () => {
   assert(

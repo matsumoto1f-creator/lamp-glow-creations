@@ -52,11 +52,11 @@ const CONTRACTOR: Playbook = {
   pushback: [
     {
       they: "I get paid when the job's done, I'm fine.",
-      you: "Makes sense. What happens when two jobs need materials the same week? That gap is what this covers, and it's paid back out of the deposits coming in.",
+      you: "Makes sense. What happens when two jobs need materials the same week? That gap is what this covers.",
     },
     {
       they: "I don't want to owe anybody.",
-      you: "It's an advance against money your customers already owe you, paid back as those payments come in, not a fixed bill every month.",
+      you: "Fair enough. I'll show you every offer side by side in dollars, what you get and what you pay back, so nothing surprises you. Then it's your call.",
     },
   ],
   seasons: {
@@ -156,7 +156,7 @@ const AUTO_REPAIR: Playbook = {
     },
     {
       they: "I'll just put it on a credit card.",
-      you: "A card works for small things. For a lift or a hire, this is paid back from the jobs it brings in, not on a fixed monthly bill.",
+      you: "A card works for small things. For a lift or a hire, compare first: I'll show you every offer side by side in dollars, what you get and what you pay back, and you put them next to the card.",
     },
   ],
   seasons: {
@@ -246,7 +246,7 @@ const TOWING: Playbook = {
   pushback: [
     {
       they: "It's feast or famine, I can't commit to payments.",
-      you: "That's why this is paid back as a share of what comes in. Busy weeks pay more, slow weeks less.",
+      you: "Fair. Then whatever you take has to work in a slow week, not just a busy one. I'll show you every offer side by side in dollars, what you get and what you pay back, so you can check each one against a slow week.",
     },
   ],
   seasons: {
@@ -294,7 +294,7 @@ const RESTAURANT: Playbook = {
   pushback: [
     {
       they: "Margins are too thin for this.",
-      you: "That's exactly why payments come out as a small share of daily card sales: a slow day takes less, a busy day more.",
+      you: "Then the numbers have to work first. I'll show you every offer side by side in dollars, what you get and what you pay back, so you can check each one against your margins.",
     },
     {
       they: "I had a bad experience with one of these.",
@@ -341,7 +341,7 @@ const HOTEL: Playbook = {
   pushback: [
     {
       they: "We're waiting until the busy season.",
-      you: "The rooms you fix now are the ones that book at a better rate when it's busy. This is paid back from that revenue.",
+      you: "The rooms you fix now are the ones that book at a better rate when it's busy.",
     },
   ],
   seasons: {
@@ -470,7 +470,7 @@ const CAR_WASH: Playbook = {
   pushback: [
     {
       they: "The weather decides my month, not me.",
-      you: "That's why payments follow your sales: rainy weeks pay less, sunny weeks more.",
+      you: "Then plan for the rainy weeks, not the sunny ones. I'll show you every offer side by side in dollars, what you get and what you pay back, so you can check each one against a rainy month.",
     },
   ],
   seasons: {
@@ -858,7 +858,7 @@ const LEVELS = [
   {
     n: 2,
     name: "Aware",
-    move: "They know how it works. Show how fast it funds and how it's paid back from sales, and what's different from last time.",
+    move: "They know how it works. Show how fast it funds, what's different from last time, and every offer side by side in dollars: what they get and what they pay back.",
   },
 ];
 

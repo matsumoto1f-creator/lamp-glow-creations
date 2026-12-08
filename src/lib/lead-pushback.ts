@@ -92,8 +92,12 @@ export const PUSHBACK: Record<PushbackKey, Omit<LeadPushback, "key" | "because">
   },
 };
 
-/** Trades whose work slows in a cold winter. */
-const SLOW_WINTER = new Set(["contractor", "landscaping", "car_wash", "towing"]);
+/**
+ * Trades whose work slows in a cold winter, going by their own winter notes in smart-lead.ts. Not
+ * towing or car washes: storms, ice and salt make winter their busiest stretch. Not landscaping
+ * either: in cold places winter is plowing and salting season.
+ */
+const SLOW_WINTER = new Set(["contractor"]);
 /** lines from this lead's records; "what's the rate?" always follows them */
 const MAX_SPECIFIC = 3;
 

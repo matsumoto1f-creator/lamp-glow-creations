@@ -121,3 +121,14 @@ Deno.test("the calendar feed has one all-day event per touch, escaped", () => {
   assert(ics.includes("SUMMARY:Call 1: Joe's Pizza\\, LLC"));
   assert(ics.includes("UID:lamp-followup-4-2@getlamp.app"));
 });
+
+Deno.test("a lead with no email skips the email touches", () => {
+  const s = nextStep(
+    lead(),
+    [],
+    { emailsSent: 0, talkedSince: false, hasEmail: false },
+    "2026-12-07",
+  );
+  assertEquals(s.state, "upcoming");
+  if (s.state === "upcoming") assertEquals(s.touch.n, 2);
+});

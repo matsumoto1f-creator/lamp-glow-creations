@@ -35,6 +35,8 @@ type Lead = {
   state: string | null;
   phone: string | null;
   status: string;
+  email: string | null;
+  contact_email: string | null;
 };
 type Row = { lead: Lead; on: CadenceLead; step: Step };
 
@@ -102,7 +104,10 @@ export function Cadence({ userId }: { userId: string }) {
     const ids = enrolled.map((r) => r.engine_lead_id);
     const [leads, talks, open] = await Promise.all([
       ids.length
-        ? sb.from("engine_leads").select("id,name,city,state,phone,status").in("id", ids)
+        ? sb
+            .from("engine_leads")
+            .select("id,name,city,state,phone,status,email,contact_email")
+            .in("id", ids)
         : Promise.resolve({ data: [], error: null }),
       ids.length
         ? sb
@@ -113,7 +118,7 @@ export function Cadence({ userId }: { userId: string }) {
         : Promise.resolve({ data: [], error: null }),
       sb
         .from("engine_leads")
-        .select("id,name,city,state,phone,status")
+        .select("id,name,city,state,phone,status,email,contact_email")
         .eq("rep_slug", CADENCE_OWNER)
         .in("status", OPEN_STATUSES)
         .order("id", { ascending: true })
@@ -151,6 +156,7 @@ export function Cadence({ userId }: { userId: string }) {
           marked.filter((m) => m.engine_lead_id === lead.id),
           {
             emailsSent: sentBy.get(lead.id) ?? 0,
+            hasEmail: !!(lead.email || lead.contact_email),
             talkedSince: talked.some(
               (t) => t.engine_lead_id === lead.id && Date.parse(t.happened_at) >= since,
             ),
@@ -239,8 +245,7 @@ export function Cadence({ userId }: { userId: string }) {
     <section className="mt-8 space-y-6" data-cadence>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold">My follow-ups</h2>
-          <p className="mt-1 max-w-2xl text-sm text-smoke">
+          <p className="max-w-2xl text-sm text-smoke">
             Seven touches over {LAST_DAY} business days: email day 1, call day 2, email day 4, call
             day 6, email day 9, call day 11, last call day 15. The emails count once the engine
             sends them after your approval. A real conversation, a do-not-contact mark or a lead
@@ -346,7 +351,9 @@ export function Cadence({ userId }: { userId: string }) {
                 ) : (
                   <Check className="h-4 w-4" />
                 )}
-                Start the next {Math.min(size, waiting.length)} today
+                {waiting.length
+                  ? `Start the next ${Math.min(size, waiting.length)} today`
+                  : "All your open leads are on it"}
               </button>
             </div>
           </div>

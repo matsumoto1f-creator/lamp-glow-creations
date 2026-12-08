@@ -97,3 +97,24 @@ as $$
 $$;
 revoke all on function public.follow_up_sent_emails() from public, anon;
 grant execute on function public.follow_up_sent_emails() to authenticated;
+
+-- The same counts for the calendar feed, which Google fetches without signing in: the server only
+-- (service role), after it has checked the feed's secret and that its owner holds the seat 'asad'.
+create or replace function public.follow_up_sent_counts()
+returns table (engine_lead_id bigint, sent integer, last_sent_at timestamptz)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select f.engine_lead_id, count(o.id)::int, max(o.sent_at)
+  from public.follow_up_leads f
+  join public.engine_leads l on l.id = f.engine_lead_id
+  join public.engine_outbox o
+    on o.status = 'sent'
+   and o.sent_at >= f.started_on::timestamptz - interval '1 day'
+   and lower(o.to_email) in (lower(coalesce(l.email, '')), lower(coalesce(l.contact_email, '')))
+  group by f.engine_lead_id;
+$$;
+revoke all on function public.follow_up_sent_counts() from public, anon, authenticated;
+grant execute on function public.follow_up_sent_counts() to service_role;

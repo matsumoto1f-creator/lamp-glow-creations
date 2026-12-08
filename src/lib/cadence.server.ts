@@ -76,23 +76,14 @@ export async function feedGet(request: Request): Promise<Response> {
     const err = leads.error ?? touches.error ?? talks.error;
     if (err) return json(500, { error: err.message });
     const byId = new Map(((leads.data ?? []) as Lead[]).map((l) => [l.id, l]));
-    const emails = [
-      ...new Set(
-        [...byId.values()]
-          .flatMap((l) => [l.email, l.contact_email])
-          .filter((e): e is string => !!e)
-          .map((e) => e.toLowerCase()),
-      ),
-    ];
-    const sent = emails.length
-      ? await db
-          .from("engine_outbox" as never)
-          .select("to_email,sent_at")
-          .eq("status", "sent")
-          .in("to_email", emails)
-      : { data: [], error: null };
+    const sent = await db.rpc("follow_up_sent_counts" as never);
     if (sent.error) return json(500, { error: sent.error.message });
-    const sentRows = (sent.data ?? []) as unknown as { to_email: string; sent_at: string | null }[];
+    const sentBy = new Map(
+      ((sent.data ?? []) as unknown as { engine_lead_id: number; sent: number }[]).map((r) => [
+        r.engine_lead_id,
+        r.sent,
+      ]),
+    );
     const marked = (touches.data ?? []) as unknown as (MarkedTouch & { engine_lead_id: number })[];
     const talked = (talks.data ?? []) as unknown as {
       engine_lead_id: number;
@@ -103,16 +94,13 @@ export async function feedGet(request: Request): Promise<Response> {
       const l = byId.get(r.engine_lead_id);
       if (!l) continue;
       const since = Date.parse(r.started_on) - 86_400_000;
-      const mine = new Set([l.email, l.contact_email].filter(Boolean).map((e) => e!.toLowerCase()));
       const lead: CadenceLead = { id: l.id, status: l.status, ...r };
       const step = nextStep(
         lead,
         marked.filter((m) => m.engine_lead_id === l.id),
         {
-          emailsSent: sentRows.filter(
-            (s) =>
-              mine.has(s.to_email.toLowerCase()) && s.sent_at && Date.parse(s.sent_at) >= since,
-          ).length,
+          emailsSent: sentBy.get(l.id) ?? 0,
+          hasEmail: !!(l.email || l.contact_email),
           talkedSince: talked.some(
             (c) => c.engine_lead_id === l.id && Date.parse(c.happened_at) >= since,
           ),

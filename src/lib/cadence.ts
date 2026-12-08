@@ -99,6 +99,8 @@ export type Signals = {
   emailsSent: number;
   /** a real conversation logged on this lead since it started */
   talkedSince: boolean;
+  /** false when the lead has no email address: its email touches are skipped */
+  hasEmail?: boolean;
 };
 
 export type Step =
@@ -137,7 +139,8 @@ export function nextStep(
   const why = stopReason(l, marked, s);
   if (why) return { state: "stopped", reason: why };
   const done = new Set(marked.map((m) => m.touch));
-  for (const n of emailTouchesDone(s.emailsSent)) done.add(n);
+  for (const n of emailTouchesDone(s.hasEmail === false ? TOUCHES.length : s.emailsSent))
+    done.add(n);
   const next = TOUCHES.find((t) => !done.has(t.n));
   if (!next) return { state: "stopped", reason: "finished" };
   const on = touchDay(l.started_on, next.day);

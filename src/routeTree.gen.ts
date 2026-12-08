@@ -65,6 +65,7 @@ import { Route as ApiEnginePushRouteImport } from './routes/api.engine.push'
 import { Route as ApiEngineReplyRouteImport } from './routes/api.engine.reply'
 import { Route as ApiEngineReviewRouteImport } from './routes/api.engine.review'
 import { Route as ApiEngineStatusRouteImport } from './routes/api.engine.status'
+import { Route as ApiFollowUpFeedRouteImport } from './routes/api.follow-up.feed'
 import { Route as ApiFundersSendRouteImport } from './routes/api.funders.send'
 import { Route as ApiGmailCallbackRouteImport } from './routes/api.gmail.callback'
 import { Route as ApiGmailConnectRouteImport } from './routes/api.gmail.connect'
@@ -353,6 +354,11 @@ const ApiEngineStatusRoute = ApiEngineStatusRouteImport.update({
   path: '/api/engine/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFollowUpFeedRoute = ApiFollowUpFeedRouteImport.update({
+  id: '/api/follow-up/feed',
+  path: '/api/follow-up/feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFundersSendRoute = ApiFundersSendRouteImport.update({
   id: '/api/funders/send',
   path: '/api/funders/send',
@@ -441,6 +447,7 @@ export interface FileRoutesByFullPath {
   '/api/engine/reply': typeof ApiEngineReplyRoute
   '/api/engine/review': typeof ApiEngineReviewRoute
   '/api/engine/status': typeof ApiEngineStatusRoute
+  '/api/follow-up/feed': typeof ApiFollowUpFeedRoute
   '/api/funders/send': typeof ApiFundersSendRoute
   '/api/gmail/callback': typeof ApiGmailCallbackRoute
   '/api/gmail/connect': typeof ApiGmailConnectRoute
@@ -505,6 +512,7 @@ export interface FileRoutesByTo {
   '/api/engine/reply': typeof ApiEngineReplyRoute
   '/api/engine/review': typeof ApiEngineReviewRoute
   '/api/engine/status': typeof ApiEngineStatusRoute
+  '/api/follow-up/feed': typeof ApiFollowUpFeedRoute
   '/api/funders/send': typeof ApiFundersSendRoute
   '/api/gmail/callback': typeof ApiGmailCallbackRoute
   '/api/gmail/connect': typeof ApiGmailConnectRoute
@@ -570,6 +578,7 @@ export interface FileRoutesById {
   '/api/engine/reply': typeof ApiEngineReplyRoute
   '/api/engine/review': typeof ApiEngineReviewRoute
   '/api/engine/status': typeof ApiEngineStatusRoute
+  '/api/follow-up/feed': typeof ApiFollowUpFeedRoute
   '/api/funders/send': typeof ApiFundersSendRoute
   '/api/gmail/callback': typeof ApiGmailCallbackRoute
   '/api/gmail/connect': typeof ApiGmailConnectRoute
@@ -636,6 +645,7 @@ export interface FileRouteTypes {
     | '/api/engine/reply'
     | '/api/engine/review'
     | '/api/engine/status'
+    | '/api/follow-up/feed'
     | '/api/funders/send'
     | '/api/gmail/callback'
     | '/api/gmail/connect'
@@ -700,6 +710,7 @@ export interface FileRouteTypes {
     | '/api/engine/reply'
     | '/api/engine/review'
     | '/api/engine/status'
+    | '/api/follow-up/feed'
     | '/api/funders/send'
     | '/api/gmail/callback'
     | '/api/gmail/connect'
@@ -764,6 +775,7 @@ export interface FileRouteTypes {
     | '/api/engine/reply'
     | '/api/engine/review'
     | '/api/engine/status'
+    | '/api/follow-up/feed'
     | '/api/funders/send'
     | '/api/gmail/callback'
     | '/api/gmail/connect'
@@ -825,6 +837,7 @@ export interface RootRouteChildren {
   ApiEngineReplyRoute: typeof ApiEngineReplyRoute
   ApiEngineReviewRoute: typeof ApiEngineReviewRoute
   ApiEngineStatusRoute: typeof ApiEngineStatusRoute
+  ApiFollowUpFeedRoute: typeof ApiFollowUpFeedRoute
   ApiFundersSendRoute: typeof ApiFundersSendRoute
   ApiGmailCallbackRoute: typeof ApiGmailCallbackRoute
   ApiGmailConnectRoute: typeof ApiGmailConnectRoute
@@ -1226,6 +1239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEngineStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/follow-up/feed': {
+      id: '/api/follow-up/feed'
+      path: '/api/follow-up/feed'
+      fullPath: '/api/follow-up/feed'
+      preLoaderRoute: typeof ApiFollowUpFeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/funders/send': {
       id: '/api/funders/send'
       path: '/api/funders/send'
@@ -1353,6 +1373,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEngineReplyRoute: ApiEngineReplyRoute,
   ApiEngineReviewRoute: ApiEngineReviewRoute,
   ApiEngineStatusRoute: ApiEngineStatusRoute,
+  ApiFollowUpFeedRoute: ApiFollowUpFeedRoute,
   ApiFundersSendRoute: ApiFundersSendRoute,
   ApiGmailCallbackRoute: ApiGmailCallbackRoute,
   ApiGmailConnectRoute: ApiGmailConnectRoute,

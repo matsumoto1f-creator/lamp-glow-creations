@@ -2,6 +2,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   DECISIONS,
+  canApproveEmails,
   MAX_BODY,
   MAX_ITEMS,
   parseDecision,
@@ -231,4 +232,11 @@ Deno.test("card: every number on it is counted from the rows", () => {
     [stageLabel(1), stageLabel(2), stageLabel(3), stageLabel(4)],
     ["First email", "Second email", "Last email", "Email 4"],
   );
+});
+
+Deno.test("only Asad's seat approves emails", () => {
+  assert(canApproveEmails("asad"));
+  assertEquals(canApproveEmails("stevie"), false);
+  assertEquals(canApproveEmails("zeus"), false);
+  assertEquals(canApproveEmails(null), false);
 });

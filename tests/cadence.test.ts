@@ -5,7 +5,9 @@ import {
   icsFeed,
   isCadenceOwner,
   leadsPerDay,
+  missingFunction,
   nextStep,
+  stopSignals,
   touchDay,
   TOUCHES,
   type CadenceLead,
@@ -131,4 +133,59 @@ Deno.test("a lead with no email skips the email touches", () => {
   );
   assertEquals(s.state, "upcoming");
   if (s.state === "upcoming") assertEquals(s.touch.n, 2);
+});
+
+Deno.test("a reply to the email stops the cadence", () => {
+  assertEquals(
+    nextStep(lead(), [], { emailsSent: 1, talkedSince: false, repliedSince: true }, "2026-12-08"),
+    { state: "stopped", reason: "replied" },
+  );
+  // no reply, no stop: the call on day 2 is due
+  assertEquals(
+    nextStep(lead(), [], { emailsSent: 1, talkedSince: false, repliedSince: false }, "2026-12-08")
+      .state,
+    "due",
+  );
+});
+
+Deno.test("a do-not-contact mark on another lead with the same email or phone stops it", () => {
+  assertEquals(nextStep(lead(), [], { ...none, doNotContact: true }, "2026-12-07"), {
+    state: "stopped",
+    reason: "do_not_contact",
+  });
+  // an opt-out reply is both a reply and a do-not-contact mark: do-not-contact is the reason shown
+  assertEquals(
+    nextStep(lead(), [], { ...none, repliedSince: true, doNotContact: true }, "2026-12-07"),
+    { state: "stopped", reason: "do_not_contact" },
+  );
+});
+
+Deno.test("a stop already recorded wins over a reply", () => {
+  assertEquals(
+    nextStep(
+      lead({ stopped_at: "2026-12-08T10:00:00Z", stop_reason: "talked" }),
+      [],
+      { ...none, repliedSince: true, doNotContact: true },
+      "2026-12-09",
+    ),
+    { state: "stopped", reason: "talked" },
+  );
+});
+
+Deno.test("stop signals map by lead; a lead with none is not there", () => {
+  const by = stopSignals([
+    { engine_lead_id: 4, replied_at: "2026-12-08T14:00:00Z", do_not_contact: false },
+    { engine_lead_id: 5, replied_at: null, do_not_contact: true },
+  ]);
+  assertEquals(by.get(4), { repliedSince: true, doNotContact: false });
+  assertEquals(by.get(5), { repliedSince: false, doNotContact: true });
+  assertEquals(by.get(6), undefined);
+  assertEquals(nextStep(lead({ id: 6 }), [], { ...none, ...by.get(6) }, "2026-12-07").state, "due");
+});
+
+Deno.test("only a missing database function is let through", () => {
+  assert(missingFunction("PGRST202"));
+  assert(missingFunction("42883"));
+  assertEquals(missingFunction("57014"), false); // a timeout must not hide a stop
+  assertEquals(missingFunction(undefined), false);
 });

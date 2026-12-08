@@ -11,6 +11,8 @@ import { Board } from "@/components/staff/board";
 import { FileView } from "@/components/staff/file-view";
 import { EngineLeads } from "@/components/staff/engine-leads";
 import { TalkedTo } from "@/components/staff/talked-to";
+import { Cadence } from "@/components/staff/cadence";
+import { isCadenceOwner } from "@/lib/cadence";
 import { MyLists } from "@/components/staff/my-lists";
 import { EmailReplies } from "@/components/staff/email-replies";
 import { EmailReview } from "@/components/staff/email-review";
@@ -61,6 +63,7 @@ type View =
   | "dashboard"
   | "engine"
   | "talked"
+  | "followups"
   | "lists"
   | "replies"
   | "autopilot"
@@ -75,6 +78,7 @@ const VIEWS: readonly View[] = [
   "dashboard",
   "engine",
   "talked",
+  "followups",
   "lists",
   "replies",
   "autopilot",
@@ -92,6 +96,7 @@ const VIEW_TITLE: Record<View, string> = {
   dashboard: "Dashboard",
   engine: "Engine leads",
   talked: "Talked to",
+  followups: "My follow-ups",
   lists: "My lists",
   replies: "Email replies",
   autopilot: "Email engine",
@@ -309,6 +314,7 @@ function Staff() {
             {VIEWS.filter(
               (v) =>
                 (access.isAdmin || !ADMIN_VIEWS.includes(v)) &&
+                (v !== "followups" || isCadenceOwner(access.repSlug)) &&
                 (v !== "lists" || hasLists || view === "lists"),
             ).map((v) => (
               <Link
@@ -354,6 +360,12 @@ function Staff() {
           />
         ) : view === "talked" ? (
           <TalkedTo isAdmin={access.isAdmin} reps={reps} />
+        ) : view === "followups" ? (
+          isCadenceOwner(access.repSlug) ? (
+            <Cadence userId={access.userId} />
+          ) : (
+            <p className="mt-8 text-sm text-smoke">This tab isn't on your account.</p>
+          )
         ) : view === "lists" ? (
           <MyLists onChanged={() => setListsTick((t) => t + 1)} />
         ) : view === "replies" ? (

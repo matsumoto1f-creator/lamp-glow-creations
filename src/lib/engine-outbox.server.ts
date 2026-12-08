@@ -13,6 +13,7 @@ import { sameSecret } from "@/lib/funder-send";
 import { staff } from "@/lib/brain.server";
 import {
   DECISIONS,
+  canApproveEmails,
   MAX_BODY,
   MAX_ITEMS,
   parseDecision,
@@ -160,7 +161,9 @@ async function admin(request: Request) {
   const who = await caller(request);
   if (!who) return { no: json(401, { error: "Sign in first." }) };
   const me = await staff(who.userId);
-  if (!me?.isAdmin) return { no: json(403, { error: "Approving emails is for Lamp's admins." }) };
+  // Only Asad's own seat approves emails; Stevie and any other admin can't (src/lib/engine-outbox.ts).
+  if (!me?.isAdmin || !canApproveEmails(me.repSlug))
+    return { no: json(403, { error: "Approving emails is for Asad only." }) };
   return { userId: who.userId, name: me.name ?? "An admin" };
 }
 

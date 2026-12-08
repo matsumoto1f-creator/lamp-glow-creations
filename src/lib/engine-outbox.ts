@@ -323,3 +323,8 @@ export function reviewCard(items: Item[]): Card {
     counts,
   };
 }
+
+/** The one seat that approves emails before they go out. Nobody else, admins included. */
+export const EMAIL_APPROVER_SLUG = "asad";
+export const canApproveEmails = (repSlug: string | null | undefined) =>
+  repSlug === EMAIL_APPROVER_SLUG;

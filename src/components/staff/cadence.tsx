@@ -15,7 +15,9 @@ import {
   TOUCHES,
   missingFunction,
   nextStep,
+  planWords,
   stopSignals,
+  touchOrder,
   type CadenceLead,
   type MarkedTouch,
   type Outcome,
@@ -150,12 +152,13 @@ export function Cadence({ userId }: { userId: string }) {
     }
     const byId = new Map(((leads.data ?? []) as Lead[]).map((l) => [l.id, l]));
     const marked = (touches.data ?? []) as unknown as (MarkedTouch & { engine_lead_id: number })[];
-    const sentBy = new Map(
-      ((sent.data ?? []) as unknown as { engine_lead_id: number; sent: number }[]).map((s) => [
-        s.engine_lead_id,
-        s.sent,
-      ]),
-    );
+    const sentRows = (sent.data ?? []) as unknown as {
+      engine_lead_id: number;
+      sent: number;
+      last_sent_at: string | null;
+    }[];
+    const sentBy = new Map(sentRows.map((s) => [s.engine_lead_id, s.sent]));
+    const lastBy = new Map(sentRows.map((s) => [s.engine_lead_id, s.last_sent_at]));
     const talked = (talks.data ?? []) as unknown as {
       engine_lead_id: number;
       happened_at: string;
@@ -174,6 +177,7 @@ export function Cadence({ userId }: { userId: string }) {
           marked.filter((m) => m.engine_lead_id === lead.id),
           {
             emailsSent: sentBy.get(lead.id) ?? 0,
+            lastEmailAt: lastBy.get(lead.id) ?? null,
             hasEmail: !!(lead.email || lead.contact_email),
             talkedSince: talked.some(
               (t) => t.engine_lead_id === lead.id && Date.parse(t.happened_at) >= since,
@@ -266,11 +270,12 @@ export function Cadence({ userId }: { userId: string }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="max-w-2xl text-sm text-smoke">
-            Seven touches over {LAST_DAY} business days: email day 1, call day 2, email day 4, call
-            day 6, email day 9, call day 11, last call day 15. The emails count once the engine
-            sends them after your approval. A reply to the email, a real conversation, a
-            do-not-contact mark on any lead with the same email or phone, or the lead moving on ends
-            it. Only your account sees this.
+            Seven touches over {LAST_DAY} business days: {planWords()}. Business days skip weekends,
+            federal holidays, Dec 24 and Dec 31, and a touch that happens late moves the ones after
+            it. The emails count once the engine sends them after your approval. Calls: weekdays
+            8:30 to 5:30 their time, you dial, no prerecorded voicemails. A reply to the email, a
+            real conversation, a do-not-contact mark on any lead with the same email or phone, or
+            the lead moving on ends it. Only your account sees this.
           </p>
         </div>
         <button
@@ -501,7 +506,7 @@ function DueRow({
           ) : (
             <Mail className="mr-1 inline h-3 w-3" />
           )}
-          Touch {t.n} of {TOUCHES.length}: {t.label}
+          Touch {touchOrder(t)} of {TOUCHES.length}: {t.label}
           {row.step.late ? ` · due ${sayOn(row.step.on)}` : ""}
         </span>
       </div>

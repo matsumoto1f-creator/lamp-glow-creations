@@ -81,12 +81,13 @@ export async function feedGet(request: Request): Promise<Response> {
     const byId = new Map(((leads.data ?? []) as Lead[]).map((l) => [l.id, l]));
     const sent = await db.rpc("follow_up_sent_counts" as never);
     if (sent.error) return json(500, { error: sent.error.message });
-    const sentBy = new Map(
-      ((sent.data ?? []) as unknown as { engine_lead_id: number; sent: number }[]).map((r) => [
-        r.engine_lead_id,
-        r.sent,
-      ]),
-    );
+    const sentRows = (sent.data ?? []) as unknown as {
+      engine_lead_id: number;
+      sent: number;
+      last_sent_at: string | null;
+    }[];
+    const sentBy = new Map(sentRows.map((r) => [r.engine_lead_id, r.sent]));
+    const lastBy = new Map(sentRows.map((r) => [r.engine_lead_id, r.last_sent_at]));
     // replies and do-not-contact marks drop a lead from the calendar; only the reply step not
     // being run yet is let through (the feed then works as it did before it)
     const stops = await db.rpc("follow_up_stop_signals" as never);
@@ -109,6 +110,7 @@ export async function feedGet(request: Request): Promise<Response> {
         marked.filter((m) => m.engine_lead_id === l.id),
         {
           emailsSent: sentBy.get(l.id) ?? 0,
+          lastEmailAt: lastBy.get(l.id) ?? null,
           hasEmail: !!(l.email || l.contact_email),
           talkedSince: talked.some(
             (c) => c.engine_lead_id === l.id && Date.parse(c.happened_at) >= since,

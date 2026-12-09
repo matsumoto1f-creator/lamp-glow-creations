@@ -19,6 +19,8 @@ import { CallbackPicker } from "@/components/staff/callback-picker";
 import { chip, input, textarea } from "@/components/staff/field-styles";
 import { leadPushback } from "@/lib/lead-pushback";
 import { smartLead } from "@/lib/smart-lead";
+import { resultLine } from "@/lib/smart-lead-result";
+import { SmartLeadResult } from "@/components/staff/smart-lead-result";
 import { LEAD_WORKED_EVENT } from "@/lib/focus";
 import { SpeakButton } from "@/components/staff/speak-button";
 import { Conversations } from "@/components/staff/conversations";
@@ -1573,9 +1575,10 @@ function LeadDetail({ row }: { row: Row }) {
 
 /**
  * Smart lead: the cheat sheet for this call. What's going on in their trade this month, why this
- * lead now, an opener, who they are, how they'd use the money, their words, what they'll push back
- * with, and where they start on the 5 levels. Built from written playbooks (src/lib/smart-lead.ts)
- * and the lead's own records, so it's the same every time and costs nothing.
+ * lead now, an opener, the result line to say after they answer, who they are, how they'd use the
+ * money, their words, what they'll push back with, and where they start on the 5 levels. Built from
+ * written playbooks (src/lib/smart-lead.ts, src/lib/smart-lead-result.ts) and the lead's own
+ * records, so it's the same every time and costs nothing.
  */
 function SmartLeadCard({
   row,
@@ -1675,6 +1678,8 @@ function SmartLeadCard({
           . {s.level.move}
         </p>
       </div>
+
+      <SmartLeadResult result={resultLine(s.book.key, row.signals, new Date())} />
 
       <div className="mt-5" data-lead-pushback>
         <p className={head}>What this lead will likely say</p>

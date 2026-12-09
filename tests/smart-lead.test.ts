@@ -72,7 +72,8 @@ Deno.test("a jeweler in November hears about the holidays", () => {
   assertEquals(s.month, "November");
   assertStringIncludes(s.now.now, "holidays");
   assertStringIncludes(s.opener, "Hi Maria,");
-  assertStringIncludes(s.opener, "jewelers around Newark");
+  assertStringIncludes(s.opener, "We help jewelers find working capital");
+  assertStringIncludes(s.opener, "calling a few around Newark today");
   assertEquals(s.level.n, 1);
 });
 

@@ -10,7 +10,20 @@
 // approval, amounts or rates.
 
 export type Season = "winter" | "spring" | "summer" | "fall";
-export type SeasonNote = { now: string; use: string };
+export type SeasonNote = {
+  /** for the rep to read: what is going on in their world */
+  now: string;
+  /** for the rep to read: what the money would be for */
+  use: string;
+  /**
+   * Said out loud, after "We help ... find working capital": one plain sentence about their season.
+   * It has to be true on every day of the season, and in warm states too: only winter has a warm
+   * version, so spring, summer and fall lines are heard in Florida as well.
+   */
+  say: string;
+  /** said out loud last: one question about their business, answered in a sentence, no pitch in it */
+  ask: string;
+};
 export type Pushback = { they: string; you: string };
 
 export type Playbook = {
@@ -63,23 +76,33 @@ const CONTRACTOR: Playbook = {
     winter: {
       now: "Outdoor work slows hard in the cold months and many crews sit idle until March, while bills and payroll for the people they want to keep don't stop.",
       use: "Carry the crew through the slow months, or buy materials now at off-season prices for the spring backlog.",
+      say: "Winter's slow for a lot of crews, and it's hard to keep good people on the payroll until spring.",
+      ask: "How's work looking for your crew this winter?",
     },
     spring: {
       now: "The busy season is starting: homeowners sign the projects they planned all winter, and everyone needs materials and crews at once.",
       use: "Front-load materials and hire for the spring rush so they can say yes to every signed job.",
+      say: "Spring's when the jobs people planned all winter get signed, and everyone needs crews and materials at once.",
+      ask: "How full is your schedule for the spring?",
     },
     summer: {
       now: "Peak season. Crews are stretched across several jobs and progress payments lag behind the work.",
       use: "Cover the gap between the work done and the draws coming in, so they can keep taking jobs.",
+      say: "Summer's the busy stretch for a lot of crews, with several jobs going and progress payments coming in behind the work.",
+      ask: "How many jobs is your crew running right now?",
     },
     fall: {
       now: "The race to close out exterior jobs before the cold, and to get paid before the holidays slow everything down.",
       use: "Finish this season's jobs strong and carry the crew into a slow winter.",
+      say: "For a lot of crews, fall's the push to finish outdoor jobs before winter and get paid before the holidays.",
+      ask: "How's the crew doing on wrapping up this season's jobs?",
     },
   },
   warmWinter: {
     now: "Winter is a working season where it doesn't freeze, and snowbird and holiday-break projects keep the schedule full.",
     use: "Materials and payroll for the winter jobs while customers pay on completion.",
+    say: "Winter's usually a busy season where you are, and a lot of customers don't pay until the job's done.",
+    ask: "How's your schedule looking for the next couple of months?",
   },
 };
 
@@ -115,18 +138,26 @@ const TRUCKING: Playbook = {
     winter: {
       now: "After the holiday rush, freight slows in January and February, and winter is hard on equipment: tires, batteries, breakdowns.",
       use: "Keep the trucks running and the drivers paid through the slow freight months.",
+      say: "Freight usually slows down in January and February, and winter's hard on the trucks.",
+      ask: "How are loads looking for you this winter?",
     },
     spring: {
       now: "Freight picks up with produce season and construction materials, and spring is when many carriers renew insurance and plates.",
       use: "Insurance and registration costs, and catching up on maintenance put off over winter.",
+      say: "Freight picks up in the spring with produce and construction loads, and a lot of carriers renew insurance and plates.",
+      ask: "How are loads looking for you this spring?",
     },
     summer: {
       now: "Produce and construction freight keep lanes busy, and the heat is hard on tires and cooling systems.",
       use: "Repairs and fuel while carrying more loads on 30 to 60 day pay.",
+      say: "Summer keeps the lanes busy with produce and construction freight, and the heat is hard on tires.",
+      ask: "How are the trucks holding up this summer?",
     },
     fall: {
       now: "Peak season: retail restocking for the holidays and harvest freight. Lots of loads, but the more they haul, the more cash sits in unpaid invoices.",
       use: "Fuel and driver pay so they can take every peak-season load, plus winter prep for the trucks.",
+      say: "Fall's peak season for freight, and the more loads you haul, the more invoices you're waiting on.",
+      ask: "How are loads looking for you this fall?",
     },
   },
 };
@@ -163,23 +194,33 @@ const AUTO_REPAIR: Playbook = {
     winter: {
       now: "Cold weather brings batteries, tires, heaters and pothole damage, but holiday spending can leave customers slow to approve big repairs.",
       use: "Stock winter parts and keep techs paid while customers put off bigger jobs.",
+      say: "Winter brings in battery and tire work, but many customers hold off on big repairs until their tax refund comes in.",
+      ask: "How busy are your bays this winter?",
     },
     spring: {
       now: "Tax refund season: customers finally approve the repairs they put off all winter, and inspections and tire changeovers pick up.",
       use: "Parts and a tech to handle the spring rush of approved repairs.",
+      say: "Spring's when a lot of customers finally say yes to the repairs they put off all winter.",
+      ask: "How's your car count looking this spring?",
     },
     summer: {
       now: "Road trip season: AC, cooling systems, tires and brakes before travel.",
       use: "Inventory and equipment for the busy summer car count.",
+      say: "Summer's road trip season, so it's AC, cooling systems, tires and brakes before people head out.",
+      ask: "How full are your bays this summer?",
     },
     fall: {
       now: "Winter prep: tires, batteries and heating checks, and a good time to add equipment before the cold-weather rush.",
       use: "Winter parts inventory and equipment upgrades before the busy months.",
+      say: "Fall's when a lot of drivers get their cars ready for winter, with tires, batteries and heating checks.",
+      ask: "How's business looking heading into winter?",
     },
   },
   warmWinter: {
     now: "Mild winters keep cars on the road, and snowbirds and holiday travel bring in extra work.",
     use: "Parts and techs to keep up with steady winter work.",
+    say: "Winters are mild where you are, so cars stay on the road, and snowbirds bring in extra work.",
+    ask: "How busy are your bays this winter?",
   },
 };
 
@@ -210,18 +251,26 @@ const USED_CARS: Playbook = {
     winter: {
       now: "December and January are slow on the lot, then tax refund season in February brings buyers back in force.",
       use: "Stock up before tax season so the lot is full when refund buyers show up.",
+      say: "Used car lots are usually slow around the holidays, until tax refunds bring buyers back in February.",
+      ask: "How's the lot looking for you this winter?",
     },
     spring: {
       now: "Tax refund season is the busiest stretch of the year for used cars.",
       use: "Keep inventory turning: buy more at auction as cars sell.",
+      say: "Spring's usually one of the busiest stretches of the year for used cars.",
+      ask: "How fast are cars selling for you this spring?",
     },
     summer: {
       now: "Steady sales and family car buying before school starts.",
       use: "Inventory and recon to keep the lot full.",
+      say: "Summer's steady for used cars, with a lot of families buying before school starts.",
+      ask: "How's your inventory looking this summer?",
     },
     fall: {
       now: "Sales slow into the holidays, so it's a chance to buy inventory at auction while others hold back.",
       use: "Buy well now for the tax season rush in February.",
+      say: "Sales usually slow down heading into the holidays, and a lot of dealers hold back at auction.",
+      ask: "How's the lot looking heading into the holidays?",
     },
   },
 };
@@ -253,23 +302,33 @@ const TOWING: Playbook = {
     winter: {
       now: "Storms and ice mean the busiest calls of the year, and the hardest weather on the trucks.",
       use: "Keep every truck on the road and drivers paid through storm season.",
+      say: "Storms and ice make winter the busiest time for towing, and it's the hardest on the trucks.",
+      ask: "How are the trucks holding up this winter?",
     },
     spring: {
       now: "Calls ease off after winter, which is the time to fix what winter broke.",
       use: "Repairs and maintenance after a hard winter.",
+      say: "For a lot of towing companies, calls ease off in the spring, and it's time to fix what winter broke.",
+      ask: "How did the trucks come through the winter?",
     },
     summer: {
       now: "Heat breakdowns and road trip traffic keep calls steady.",
       use: "Fuel, repairs and maybe another truck for the summer volume.",
+      say: "Summer keeps calls steady, with heat breakdowns and road trip traffic.",
+      ask: "How are calls looking for you this summer?",
     },
     fall: {
       now: "Getting the fleet ready before the winter storm season.",
       use: "Repairs, tires and maybe another truck before the storms hit.",
+      say: "Fall's when a lot of towing companies get their trucks ready for winter.",
+      ask: "How are the trucks looking going into winter?",
     },
   },
   warmWinter: {
     now: "Holiday and snowbird traffic keeps winter calls steady where there's no ice.",
     use: "Fuel and repairs to keep up with winter traffic.",
+    say: "Winters are mild where you are, and snowbird traffic keeps the calls steady.",
+    ask: "How are calls looking for you this winter?",
   },
 };
 
@@ -305,18 +364,26 @@ const RESTAURANT: Playbook = {
     winter: {
       now: "After the holiday parties, January and February are the slowest months for most restaurants.",
       use: "Cover payroll and rent through the post-holiday slowdown, or fix equipment while it's quiet.",
+      say: "After the holiday parties, January and February are slow for a lot of restaurants.",
+      ask: "How's business looking for you this winter?",
     },
     spring: {
       now: "Business picks back up: patios open, graduations, Mother's Day.",
       use: "Get ready for the season: patio, staff, inventory.",
+      say: "Spring's when business picks back up for a lot of restaurants, with graduations and Mother's Day.",
+      ask: "How's business picking up for you this spring?",
     },
     summer: {
       now: "Patio and tourist season in many places, while others slow down when regulars go on vacation.",
       use: "Staff and stock for the summer, or bridge a slow stretch.",
+      say: "Summer's busy with patios and tourists in a lot of places, and slower where regulars go on vacation.",
+      ask: "Is summer busier or slower for you?",
     },
     fall: {
       now: "The holidays are coming: office parties, catering and gift cards. It's the most profitable stretch for many restaurants, if they're staffed and stocked for it.",
       use: "Stock up and staff up for holiday parties and catering, and build a cushion before the January slowdown.",
+      say: "The holidays bring office parties, catering and gift cards, and that's a big stretch for a lot of restaurants.",
+      ask: "How are you getting ready for the holidays?",
     },
   },
 };
@@ -348,18 +415,26 @@ const HOTEL: Playbook = {
     winter: {
       now: "Off-season for many properties outside ski and warm destinations: a window for renovations before spring.",
       use: "Fix up rooms while occupancy is low, so they're ready for the busy season.",
+      say: "Winter's the off-season for a lot of hotels, which is when many do their renovations.",
+      ask: "How's occupancy looking for you this winter?",
     },
     spring: {
       now: "Bookings build toward the summer and event season.",
       use: "Finish upgrades and staff up before the summer rush.",
+      say: "Spring's when bookings start building toward summer and event season.",
+      ask: "How are bookings looking for the summer?",
     },
     summer: {
       now: "Peak season for most leisure travel.",
       use: "Supplies and staff to run full, and repairs that can't wait.",
+      say: "Summer's peak season for a lot of hotels, with leisure travel at its busiest.",
+      ask: "How full are you running this summer?",
     },
     fall: {
-      now: "The shoulder season, then holiday travel.",
+      now: "The shoulder season between summer travel and holiday travel, when rooms are harder to fill.",
       use: "Holiday-ready upgrades and a cushion for the winter dip.",
+      say: "Fall's the in-between stretch for a lot of hotels, after summer travel and before the holidays.",
+      ask: "How are bookings looking for the next couple of months?",
     },
   },
 };
@@ -392,18 +467,26 @@ const RETAIL: Playbook = {
     winter: {
       now: "After the holiday peak comes the January slowdown, returns and clearance.",
       use: "Bridge the slow months, and buy spring stock at good prices.",
+      say: "January and February are slow for a lot of stores, with returns and clearance sales after the holidays.",
+      ask: "How's foot traffic looking this winter?",
     },
     spring: {
       now: "New season stock, tax refund spending, Easter and Mother's Day.",
       use: "Spring inventory and marketing.",
+      say: "Spring brings new season stock, Easter and Mother's Day.",
+      ask: "How's your stock looking for the spring?",
     },
     summer: {
       now: "Back-to-school buying starts in July.",
       use: "Inventory for back-to-school and an early start on holiday orders.",
+      say: "Summer means back-to-school shopping, and holiday orders aren't far behind.",
+      ask: "How are you set for back-to-school?",
     },
     fall: {
       now: "Holiday season is about to hit. Black Friday through December is the biggest stretch of the year for most stores, and the inventory has to be on the shelves before it starts.",
-      use: "Stock up for the holidays now, and pay it back from holiday sales.",
+      use: "Stock up for the holidays so the shelves are full for the rush.",
+      say: "The holidays are the biggest stretch of the year for a lot of stores, from Black Friday through December.",
+      ask: "How are you set for the holidays?",
     },
   },
 };
@@ -435,18 +518,26 @@ const JEWELRY: Playbook = {
     winter: {
       now: "December is the biggest month of the year, right into engagement season and Valentine's Day.",
       use: "Keep the case full from the holidays through Valentine's Day.",
+      say: "December's the biggest month of the year for jewelers, and engagement season runs right through Valentine's Day.",
+      ask: "How's the case looking this winter?",
     },
     spring: {
       now: "Wedding season is coming, plus Mother's Day and graduations.",
       use: "Bridal and gift inventory for the spring and summer.",
+      say: "Spring brings wedding season, Mother's Day and graduations.",
+      ask: "How's bridal looking for you this year?",
     },
     summer: {
       now: "Wedding season, and a slower stretch for walk-in gift buying.",
       use: "Bridal inventory, and planning holiday buys early.",
+      say: "Summer's wedding season, though walk-in gift buying is slower.",
+      ask: "How's the bridal side doing this summer?",
     },
     fall: {
       now: "The holidays are about to hit. People are buying gifts, and jewelers have to stock the case before December. Engagement season starts right after.",
-      use: "Holiday inventory now, paid back from December sales.",
+      use: "Holiday inventory in the case before December.",
+      say: "The holidays are the biggest stretch for jewelers, and the case has to be stocked before December.",
+      ask: "How's the case looking for the holidays?",
     },
   },
 };
@@ -477,23 +568,33 @@ const CAR_WASH: Playbook = {
     winter: {
       now: "Salt and snow mean big days after every storm, and the cold is hard on equipment.",
       use: "Keep the equipment running for the post-storm rushes.",
+      say: "Salt and snow mean big days after every storm, and the cold is hard on the equipment.",
+      ask: "How busy does it get after a storm?",
     },
     spring: {
       now: "Pollen and the spring clean-up keep the line busy.",
       use: "Upgrades and memberships to lock in the busy season.",
+      say: "Pollen and the spring clean-up keep the line busy at a lot of washes.",
+      ask: "How's the line looking this spring?",
     },
     summer: {
       now: "Steady volume, and a good time to push memberships.",
       use: "Marketing and equipment.",
+      say: "Summer's steady for a lot of washes, and a good time to sign people up for memberships.",
+      ask: "How's the summer looking for your wash?",
     },
     fall: {
       now: "Getting the equipment ready before the winter salt season.",
       use: "Repairs and upgrades before winter.",
+      say: "Fall's when a lot of washes get their equipment ready for winter.",
+      ask: "How's the equipment holding up?",
     },
   },
   warmWinter: {
     now: "Mild weather keeps winter volume steady.",
     use: "Upgrades and memberships.",
+    say: "Winters are mild where you are, so the volume stays pretty steady.",
+    ask: "How's volume been this winter?",
   },
 };
 
@@ -524,23 +625,33 @@ const LANDSCAPING: Playbook = {
     winter: {
       now: "In cold places it's plowing and salting season: equipment and salt costs up front, paid when the property owners pay.",
       use: "Salt, plows and fuel for the storm season.",
+      say: "For a lot of landscapers, winter's plowing and salting season, and the salt and equipment get paid for up front.",
+      ask: "How's winter looking for your crews?",
     },
     spring: {
       now: "The busiest start of the year: clean-ups, new contracts, every crew back at work at once.",
       use: "Payroll and equipment for the spring rush before the first contracts pay.",
+      say: "For a lot of landscapers, spring's the busiest start of the year, with clean-ups and new contracts.",
+      ask: "How's the spring rush shaping up?",
     },
     summer: {
       now: "Mowing routes and installs run full.",
       use: "Another crew or truck to add routes.",
+      say: "Summer's when mowing routes and installs run full.",
+      ask: "How full are your routes right now?",
     },
     fall: {
       now: "Leaf clean-ups, then getting plows and salt ready before the first storm.",
       use: "Snow equipment and salt before winter.",
+      say: "For a lot of landscapers, fall means leaf clean-ups and getting set up for the winter.",
+      ask: "How's the season wrapping up for you?",
     },
   },
   warmWinter: {
     now: "Year-round work where it doesn't freeze, with winter planting and maintenance.",
     use: "Equipment and crews.",
+    say: "Winters are mild where you are, so the work keeps going, with planting and maintenance.",
+    ask: "How's winter work looking for your crews?",
   },
 };
 
@@ -564,18 +675,26 @@ const SCRAP: Playbook = {
     winter: {
       now: "Less metal comes in during the cold months.",
       use: "Equipment and repairs while it's slower.",
+      say: "Winter's a slower stretch for a lot of yards, with less metal coming in.",
+      ask: "How's volume been coming in this winter?",
     },
     spring: {
       now: "Clean-out and construction season brings more metal in.",
       use: "Cash to buy the extra volume.",
+      say: "Spring clean-outs and construction bring more metal into the yard.",
+      ask: "How's the volume coming in this spring?",
     },
     summer: {
       now: "Steady volume from construction and demolition.",
       use: "Buying power and equipment.",
+      say: "Summer's steady, with construction and demolition keeping metal coming in.",
+      ask: "How's the volume holding up this summer?",
     },
     fall: {
       now: "A last push before winter slows the yard.",
       use: "Buy volume now, and equipment for the winter.",
+      say: "Fall's the last push for a lot of yards before winter slows things down.",
+      ask: "How's the yard looking going into winter?",
     },
   },
 };
@@ -599,20 +718,28 @@ const SERVICE: Playbook = {
   ],
   seasons: {
     winter: {
-      now: "Holiday and year-end bills meet a slower January.",
+      now: "Work slows down in January and February for a lot of service businesses, but payroll and the other bills keep coming.",
       use: "Carry payroll through the slow weeks.",
+      say: "January and February are slower for a lot of service businesses, but the bills keep coming.",
+      ask: "How's your schedule looking this winter?",
     },
     spring: {
       now: "Customers are spending again after the winter.",
       use: "Tools and staff for the busier months.",
+      say: "Customers start spending again in the spring, and the calls pick back up.",
+      ask: "How's your schedule filling up this spring?",
     },
     summer: {
       now: "A steady season for most service work.",
       use: "Grow: another van, another tech.",
+      say: "Summer's a steady season for most service work.",
+      ask: "How's the schedule looking this summer?",
     },
     fall: {
       now: "Year-end is coming, and it's the time to set up for next year.",
       use: "Equipment and a cushion for the winter.",
+      say: "Year-end is coming, and a lot of service businesses use the fall to set up for next year.",
+      ask: "How are you getting set up for next year?",
     },
   },
 };
@@ -638,10 +765,27 @@ const STORAGE: Playbook = {
     winter: {
       now: "The slowest time for move-ins.",
       use: "Upgrades and marketing before the spring moving season.",
+      say: "Winter's the slowest time of year for move-ins.",
+      ask: "How's occupancy holding up this winter?",
     },
-    spring: { now: "Moving season is starting.", use: "Get units ready and marketed." },
-    summer: { now: "Peak moving season, and students.", use: "Capacity for the busy months." },
-    fall: { now: "Move-ins slow after summer.", use: "Improvements while it's quieter." },
+    spring: {
+      now: "Moving season is starting.",
+      use: "Get units ready and marketed.",
+      say: "Spring is when moving season starts and move-ins pick up.",
+      ask: "How are move-ins looking this spring?",
+    },
+    summer: {
+      now: "Peak moving season, and students.",
+      use: "Capacity for the busy months.",
+      say: "Summer's peak moving season, with students needing space too.",
+      ask: "How full are your units this summer?",
+    },
+    fall: {
+      now: "Move-ins slow after summer.",
+      use: "Improvements while it's quieter.",
+      say: "Move-ins slow down after the summer rush.",
+      ask: "How's occupancy looking this fall?",
+    },
   },
 };
 
@@ -665,20 +809,28 @@ const GENERAL: Playbook = {
   ],
   seasons: {
     winter: {
-      now: "Year-end bills, then a slower January for many businesses.",
+      now: "Sales slow down in January and February for a lot of businesses, but rent, payroll and suppliers still have to be paid.",
       use: "A cushion through the slow months.",
+      say: "January and February are slow for a lot of businesses, but the bills keep coming.",
+      ask: "How's cash flow looking for you over the next couple of months?",
     },
     spring: {
       now: "Business picks back up after the winter.",
       use: "Get ready for the busy months.",
+      say: "Business picks back up after the winter for a lot of owners.",
+      ask: "How's business picking up for you this spring?",
     },
     summer: {
       now: "Busy for some, slow vacation months for others.",
       use: "Stock for the season, or bridge the slow weeks.",
+      say: "Summer's busy for some businesses, and slow for others when people go on vacation.",
+      ask: "Is summer busier or slower for you?",
     },
     fall: {
       now: "The holidays and year-end are coming.",
       use: "Prepare for the year-end rush and a slower January.",
+      say: "The holidays and year-end are coming, and a lot of owners are getting ready for them.",
+      ask: "How are you getting ready for the end of the year?",
     },
   },
 };
@@ -883,8 +1035,10 @@ export function smartLead(
   const first = (lead.owner ?? "").trim().split(/\s+/)[0] ?? "";
   const where = (lead.city ?? "").trim();
   const hi = first ? `Hi ${first}, ` : "Hi, ";
-  const around = where ? ` around ${where}` : "";
-  const opener = `${hi}this is [your name] with Lamp. I work with ${book.plural}${around}. This time of year I hear the same thing from a lot of them: ${now.now} How's that looking for you?`;
+  // What Lamp does comes second, within about six seconds. The town is a plain fact (the rep is
+  // calling around it), not a claim about who Lamp has helped there.
+  const calling = where ? `, and I'm calling a few around ${where} today` : "";
+  const opener = `${hi}this is [your name] with Lamp. We help ${book.plural} find working capital${calling}. ${now.say} ${now.ask}`;
   return {
     book,
     month: MONTHS[today.getMonth()]!,

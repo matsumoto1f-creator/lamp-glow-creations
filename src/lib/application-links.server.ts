@@ -1856,7 +1856,8 @@ export function noticeStore(svc: Svc): SweepStore {
   };
 }
 
-/** Builds the new-file email with its attachments and sends it from the Lamp mailbox. */
+/** Builds the new-file email and sends it from the Lamp mailbox: the bank statements attached, the
+ *  signed application never (it has the full SSN; the email links to the file instead). */
 async function deliverNewApplication(
   svc: Svc,
   appId: string,
@@ -1919,7 +1920,7 @@ async function deliverNewApplication(
     }
   }
 
-  // the signed copy first, then every statement while they fit in one email
+  // every statement while they fit in one email; the signed copy is only looked for, never attached
   const docs = await svc
     .from("documents")
     .select("bucket,storage_path,kind,original_name,mime_type,created_at")
@@ -1946,16 +1947,9 @@ async function deliverNewApplication(
     const r = await svc.storage.from(x.bucket || "documents").download(x.storage_path);
     return r.error || !r.data ? null : new Uint8Array(await r.data.arrayBuffer());
   };
-  const signedCopy = [...all].reverse().find((x) => x.kind === "funder_application");
-  const pdf = signedCopy ? await read(signedCopy) : null;
-  if (pdf) {
-    attachments.push({
-      name: `Lamp application - ${label || "merchant"}.pdf`,
-      mime: "application/pdf",
-      bytes: pdf,
-    });
-    size += pdf.length;
-  }
+  // Stevie, 2026-12-14: the signed PDF printed the owner's full SSN into three inboxes. The team
+  // opens it on the file behind a sign-in; only a lender's submission (funder-send) attaches it.
+  const signedOnFile = all.some((x) => x.kind === "funder_application");
   for (const x of all.filter((y) => y.kind === "bank_statement")) {
     const bytes = await read(x);
     if (!bytes) {
@@ -1996,7 +1990,8 @@ async function deliverNewApplication(
     ownsRealEstate: d.real_estate?.owns === "yes",
     fileUrl: `${SITE_URL()}/staff?file=${appId}`,
     duplicates,
-    attached: { application: !!pdf, statements, leftOff },
+    signedOnFile,
+    attached: { statements, leftOff },
   });
 
   const given = opts.access;

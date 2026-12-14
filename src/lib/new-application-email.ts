@@ -1,7 +1,10 @@
 // The email a signed application sends: to the rep whose link it came in on, with Asad and Stevie
 // copied on every one (NEW_APPLICATION_COPY in site.ts). Laid out like Tip Top's: the details a
-// rep needs at the top, a warning when the tax ID is already in Lamp, and the signed application
-// and bank statements attached. No SSN or date of birth in the body; those are in the PDF only.
+// rep needs at the top, a warning when the tax ID is already in Lamp, and the bank statements
+// attached. The signed application is NOT attached: it carries the owner's full Social Security
+// number and date of birth, so the email links to the file, where it opens behind a staff sign-in
+// (Stevie, 2026-12-14). Only a lender's submission (funder-send) attaches it. No SSN or date of
+// birth in the body either.
 // Pure, so it's unit-tested in tests/new-application-email.test.ts.
 
 /** "22-1234567" and "221234567": the two ways a tax ID is typed, for the duplicate lookup. */
@@ -66,7 +69,9 @@ export type NewApplication = {
   ownsRealEstate: boolean;
   fileUrl: string;
   duplicates: Duplicate[];
-  attached: { application: boolean; statements: number; leftOff: number };
+  /** The signed PDF is on the file (never attached: it holds the SSN). */
+  signedOnFile: boolean;
+  attached: { statements: number; leftOff: number };
 };
 
 const money = (v: string | null | undefined) => {
@@ -132,13 +137,13 @@ export function newApplicationEmail(a: NewApplication): { subject: string; text:
   lines.push("");
 
   const att = a.attached;
-  const files = [
-    att.application ? "the signed application" : "",
-    att.statements ? `${att.statements} bank statement${att.statements === 1 ? "" : "s"}` : "",
-  ].filter(Boolean);
-  if (files.length) lines.push(`Attached: ${files.join(" and ")}.`);
-  if (!att.application)
-    lines.push("The signed PDF didn't come through; download it from the file.");
+  if (att.statements)
+    lines.push(`Attached: ${att.statements} bank statement${att.statements === 1 ? "" : "s"}.`);
+  lines.push(
+    a.signedOnFile
+      ? "The signed application is on the file, not attached: it has their Social Security number."
+      : "The signed PDF didn't come through; check the file.",
+  );
   if (att.leftOff)
     lines.push(
       `${att.leftOff} more statement${att.leftOff === 1 ? " is" : "s are"} on the file but couldn't be attached.`,

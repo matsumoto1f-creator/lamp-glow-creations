@@ -20,7 +20,7 @@ const STEPS = [
     title: "Check your options",
     time: "About a minute",
     body: "A few tap-to-answer questions about the business: how much you need, what it's for, monthly deposits, and time in business. You see a rough range right away.",
-    detail: "No credit pull and no Social Security number.",
+    detail: "No credit pull and no Social Security number at this step.",
   },
   {
     title: "Create your account and upload",

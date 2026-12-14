@@ -8,6 +8,7 @@ import {
   type NewApplication,
 } from "../src/lib/new-application-email.ts";
 import { buildMime } from "../src/lib/funder-send.ts";
+import linksSrc from "../src/lib/application-links.server.ts" with { type: "text" };
 
 const COPY = ["partners@getlamp.app", "marshall@getlamp.app"];
 
@@ -30,7 +31,8 @@ const base = (over: Partial<NewApplication> = {}): NewApplication => ({
   ownsRealEstate: false,
   fileUrl: "https://getlamp.app/staff?file=abc",
   duplicates: [],
-  attached: { application: true, statements: 3, leftOff: 0 },
+  signedOnFile: true,
+  attached: { statements: 3, leftOff: 0 },
   ...over,
 });
 
@@ -72,7 +74,7 @@ Deno.test("details on top, in Tip Top's order, and no SSN or date of birth", () 
     "Tax ID: 22-1234567",
   ]);
   assertStringIncludes(m.text, "Rent amount: $6,500");
-  assertStringIncludes(m.text, "Attached: the signed application and 3 bank statements.");
+  assertStringIncludes(m.text, "Attached: 3 bank statements.");
   assertStringIncludes(m.text, "Open the file: https://getlamp.app/staff?file=abc");
   assert(!/ssn|birth|dob/i.test(m.text));
 });
@@ -102,14 +104,12 @@ Deno.test("a tax ID already in Lamp leads the email and the subject", () => {
 
 Deno.test("says what's missing when the PDF or statements didn't come", () => {
   const none = newApplicationEmail(
-    base({ attached: { application: false, statements: 0, leftOff: 0 } }),
+    base({ signedOnFile: false, attached: { statements: 0, leftOff: 0 } }),
   );
   assertStringIncludes(none.text, "The signed PDF didn't come through");
   assert(!none.text.includes("Attached:"));
   assertStringIncludes(none.text, "No bank statements yet.");
-  const big = newApplicationEmail(
-    base({ attached: { application: true, statements: 2, leftOff: 1 } }),
-  );
+  const big = newApplicationEmail(base({ attached: { statements: 2, leftOff: 1 } }));
   assertStringIncludes(big.text, "1 more statement is on the file but couldn't be attached.");
   const owns = newApplicationEmail(
     base({ business: { legal_name: "X", premises: "own" }, repName: null }),
@@ -326,4 +326,30 @@ Deno.test("started: only today's fields, never an SSN or the long form", async (
       .map((l) => l.split(":")[0]);
     assertEquals(labels, ["Name", "Phone", "Email", "Texts OK"]);
   }
+});
+
+Deno.test(
+  "the signed application is never attached: the email points to the file (it has the SSN)",
+  () => {
+    const m = newApplicationEmail(base({}));
+    assertStringIncludes(
+      m.text,
+      "The signed application is on the file, not attached: it has their Social Security number.",
+    );
+    assertStringIncludes(m.text, "Attached: 3 bank statements.");
+    assert(
+      !/attached: .*signed application/i.test(m.text.replace("is on the file, not attached", "")),
+    );
+    assertStringIncludes(m.text, "Open the file: ");
+  },
+);
+
+Deno.test("the new-file sender attaches no signed application (it has the SSN)", () => {
+  const start = linksSrc.indexOf("async function deliverNewApplication");
+  const end = linksSrc.indexOf("POST /api/application/finish", start);
+  assert(start > 0 && end > start, "found the new-file sender");
+  const sender = linksSrc.slice(start, end);
+  assert(!sender.includes("Lamp application - "), "no signed-application attachment");
+  assert(!/read\(\s*signed/i.test(sender), "the signed copy is never downloaded");
+  assertStringIncludes(sender, "signedOnFile");
 });

@@ -836,7 +836,7 @@ export function LinkApplication({
                   <Lock className="size-3.5" />{" "}
                   {phoneMode
                     ? "Saved to Lamp for the merchant as you go, except the SSN and date of birth: they add those when they sign."
-                    : "Encrypted and private. Saved on this device as you go, except your SSN and date of birth."}
+                    : "Private to you and the Lamp team. Saved on this device as you go, except your SSN and date of birth."}
                 </p>
               </>
             )}

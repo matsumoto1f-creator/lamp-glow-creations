@@ -150,7 +150,8 @@ const clear = (box: Box) =>
     backgroundColor: undefined,
   }) as unknown as FieldAppearanceOptions;
 
-/** Every filled-in answer prints at this one size, in the template's own face (Inter). */
+/** Every filled-in answer prints at this one size, in the template's own face (Inter Bold, in
+ *  black: in Regular the answers read faint next to the labels, Stevie 2026-12-14). */
 const VALUE_PT = 8.5;
 
 function addText(form: PDFForm, page: PDFPage, name: string, box: Box, value: string) {
@@ -1262,7 +1263,7 @@ export async function buildApplicationPdf(
     cb.addToPage(page, clear(box));
     if (values.checked[name as keyof typeof CHECKBOXES]) cb.check();
   }
-  form.updateFieldAppearances(font);
+  form.updateFieldAppearances(bold);
   // signed: print every answer into the page so no PDF reader can change it. pdf-lib leaves the
   // fields' widget entries on the page after flattening; the template has none of its own.
   if (signed) {

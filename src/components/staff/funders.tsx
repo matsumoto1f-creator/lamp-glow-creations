@@ -279,7 +279,7 @@ export function Funders({ isAdmin }: { isAdmin: boolean }) {
     if (
       on &&
       !window.confirm(
-        `Send matched files to ${f.name} automatically?\n\nOnce a file has its signed application and 3 bank statements, it goes to ${f.submission_email} with no one clicking Send.`,
+        `Send matched files to ${f.name} automatically?\n\nOnce a file has its signed application and 3 bank statements, it goes to ${f.submission_email}${f.cc_emails?.length ? `, with a copy to ${f.cc_emails.join(", ")}` : ""} with no one clicking Send.`,
       )
     ) {
       return;

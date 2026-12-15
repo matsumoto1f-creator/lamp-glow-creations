@@ -1,8 +1,9 @@
 // deno test --node-modules-dir=none tests/velocity-funder-rules.test.ts
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { buildMime, ccList } from "../src/lib/funder-send.ts";
+import { buildMime, ccList, copyTo } from "../src/lib/funder-send.ts";
 import sql from "../supabase/migrations/20261215120000_velocity_funder_rules.sql" with { type: "text" };
 import page from "../src/components/staff/funders.tsx" with { type: "text" };
+import details from "../src/lib/application-details.ts" with { type: "text" };
 import server from "../src/lib/funder-send.server.ts" with { type: "text" };
 
 Deno.test("ccList keeps valid addresses once each, at most five", () => {
@@ -17,7 +18,13 @@ Deno.test("ccList keeps valid addresses once each, at most five", () => {
 
 Deno.test("the send copies the funder's cc addresses", () => {
   assert(server.includes('.select("contact_name, cc_emails")'));
-  assert(server.includes("cc: ccList(contact.data?.cc_emails)"));
+  assert(server.includes("const cc = ccList(contact.data?.cc_emails);"));
+  // the person sees who gets a copy: in the preview, the timeline and the result
+  assert(server.includes("${p.match.submission_email}${copyTo(ccList(copy.data?.cc_emails))}"));
+  assert(server.includes("at ${f.submission_email}${copyTo(cc)}"));
+  assert(server.includes('detail: `${f.submission_email ?? ""}${copyTo(cc)}`'));
+  assertEquals(copyTo(["ashleigh@velocitycg.com"]), ", copy to ashleigh@velocitycg.com");
+  assertEquals(copyTo([]), "");
   const raw = buildMime({
     from: "Lamp <a@b.co>",
     to: "subs@velocitycg.com",
@@ -71,37 +78,38 @@ Deno.test("Velocity is seeded once, never auto-sending, without touching an exis
   assert(sql.includes("'subs@velocitycg.com', array['ashleigh@velocitycg.com']"));
 });
 
-Deno.test("Velocity's industry list can't block auto shops or medical offices", () => {
+Deno.test("Velocity's industry list blocks only the prohibited labels", () => {
   const list = sql
     .match(/array\['law firm'[\s\S]*?\]/)![0]
     .match(/'([^']+)'/g)!
     .map((x) => x.slice(1, -1));
   // the matcher blocks when either side contains the other
   const blocks = (ind: string) => list.some((x) => ind.includes(x) || x.includes(ind));
-  for (const ok of [
-    "auto",
-    "auto repair",
-    "auto shop",
-    "medical",
-    "healthcare, medical or dental",
-    "restaurant",
-    "retail store",
-    "construction",
-    "beauty",
-  ])
-    assert(!blocks(ok), ok);
-  for (const no of [
-    "trucking",
-    "transportation or trucking",
-    "law firm",
+  // every label on the full application, lowercased as the matcher does
+  const labels = details
+    .match(/export const INDUSTRIES = \[([\s\S]*?)\];/)![1]
+    .match(/"([^"]+)"/g)!
+    .map((x) => x.slice(1, -1).toLowerCase());
+  assertEquals(labels.filter(blocks), [
+    "auto sales",
+    "gas station or convenience store",
     "real estate",
-    "gas station",
+    "transportation or trucking",
+  ]);
+  for (const no of [
+    "law firm",
     "vape shop",
     "used car dealership",
     "cannabis dispensary",
     "church",
   ])
     assert(blocks(no), no);
+});
+
+Deno.test("a quick-apply industry id is matched by its full label", () => {
+  assert(sql.includes("when 'auto' then 'Auto repair'"));
+  assert(sql.includes("when 'medical' then 'Healthcare, medical or dental'"));
+  assert(sql.includes("when 'other' then null"));
 });
 
 Deno.test("the Funders page edits the new fields", () => {
@@ -116,4 +124,5 @@ Deno.test("the Funders page edits the new fields", () => {
     assert(page.includes(`${k}:`), k);
   }
   assert(page.includes("cc_emails: listOf(d.cc_emails)"));
+  assert(page.includes("with a copy to ${f.cc_emails.join"));
 });

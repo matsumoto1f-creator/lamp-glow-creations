@@ -10,7 +10,8 @@
 --      the figures were confirmed by a person or every statement reconciled; otherwise it
 --      shows as a check for the rep.
 --   3. Velocity is added once, inactive for auto-send, unless a funder named like Velocity
---      already exists (then nothing is touched). Min and max funding and positions are left
+--      already exists (then nothing is touched).
+--   4. A quick-apply industry answer is matched by its full label (Auto repair, not auto). Min and max funding and positions are left
 --      blank until Stevie's call with them.
 
 alter table public.funders
@@ -132,7 +133,23 @@ begin
   end if;
 
   st := upper(nullif(trim(d.business ->> 'state'), ''));
-  ind := lower(coalesce(nullif(trim(d.business ->> 'industry'), ''), a.answers ->> 'industry'));
+  -- Industry: the full application's label, else the quick-apply answer spelled out the same
+  -- way (application-details.ts QUICK_INDUSTRY), so a short id like 'auto' can't match an
+  -- excluded term such as 'auto sales'.
+  ind := lower(coalesce(
+    nullif(trim(d.business ->> 'industry'), ''),
+    case a.answers ->> 'industry'
+      when 'restaurant' then 'Restaurant or bar'
+      when 'trucking' then 'Transportation or trucking'
+      when 'construction' then 'Construction or contracting'
+      when 'retail' then 'Retail store'
+      when 'beauty' then 'Beauty, salon or barber'
+      when 'auto' then 'Auto repair'
+      when 'medical' then 'Healthcare, medical or dental'
+      when 'other' then null
+      else nullif(trim(a.answers ->> 'industry'), '')
+    end
+  ));
 
   -- Open positions: balances still owed on another advance.
   if d.application_id is not null then
@@ -261,21 +278,21 @@ begin
 
     if f.max_holdback_pct is not null then
       if hold is null then
-        c := array_append(c, (format('holdback unknown: check the statements (maximum %s%%)', f.max_holdback_pct))::text);
+        c := array_append(c, (format('holdback unknown: check the statements (maximum %s%%)', trim_scale(f.max_holdback_pct)))::text);
       elsif hold * 100 <= f.max_holdback_pct then
         null;
       elsif sr_trusted then
-        b := array_append(b, (format('open positions take about %s%% of revenue, maximum %s%%', round(hold * 100), f.max_holdback_pct))::text);
+        b := array_append(b, (format('open positions take about %s%% of revenue, maximum %s%%', round(hold * 100), trim_scale(f.max_holdback_pct)))::text);
       else
-        c := array_append(c, (format('open positions may take about %s%% of revenue, maximum %s%%: statements not confirmed', round(hold * 100), f.max_holdback_pct))::text);
+        c := array_append(c, (format('open positions may take about %s%% of revenue, maximum %s%%: statements not confirmed', round(hold * 100), trim_scale(f.max_holdback_pct)))::text);
       end if;
     end if;
 
     if f.min_ownership_pct is not null then
       if own is null then
-        c := array_append(c, (format('ownership not on file (minimum %s%%)', f.min_ownership_pct))::text);
+        c := array_append(c, (format('ownership not on file (minimum %s%%)', trim_scale(f.min_ownership_pct)))::text);
       elsif own < f.min_ownership_pct then
-        b := array_append(b, (format('owners on the application hold %s%%, minimum %s%%', own, f.min_ownership_pct))::text);
+        b := array_append(b, (format('owners on the application hold %s%%, minimum %s%%', trim_scale(own), trim_scale(f.min_ownership_pct)))::text);
       end if;
     end if;
 
@@ -308,7 +325,7 @@ select
   20000, 500, 8,
   3, 5, 30, 51,
   array['law firm', 'attorney', 'lending', 'lender', 'marijuana', 'cannabis', 'dispensary',
-        'car dealer', 'dealership', 'religious', 'church', 'real estate', 'trucking',
+        'auto sales', 'car dealer', 'dealership', 'religious', 'church', 'real estate', 'trucking',
         'gas station', 'vape'],
   'Ashleigh', 'ashleigh@velocitycg.com', 'subs@velocitycg.com', array['ashleigh@velocitycg.com'],
   'Guidelines from Stevie''s email of 2026-12-14. Automatic decline, not checked here: open bankruptcy, tax lien or judgment over $200k, bad history with another MCA funder, altered documents, under 3 deposits a month, under $20k deposits, credit under 480. Min and max funding and positions: after the 2026-12-15 call.'

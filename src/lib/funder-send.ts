@@ -161,6 +161,9 @@ export function ccList(list: readonly (string | null)[] | null | undefined): str
   return [...seen].slice(0, 5);
 }
 
+/** ", copy to a@b.com" for the preview and the timeline, or nothing. */
+export const copyTo = (cc: readonly string[]) => (cc.length ? `, copy to ${cc.join(", ")}` : "");
+
 export function buildMime(opts: {
   from: string;
   to: string;

@@ -218,6 +218,12 @@ function winAnsi(font: PDFFont): (s: string) => string {
   };
 }
 
+/** True when the font has every letter of `text`, so a name never prints with gaps. */
+function canWrite(font: PDFFont, text: string): boolean {
+  const ok = new Set(font.getCharacterSet());
+  return [...text].every((ch) => ok.has(ch.codePointAt(0) ?? 0));
+}
+
 // ---------- Drawn signatures ----------
 
 /**
@@ -230,6 +236,10 @@ const SIGNATURE_RISE = 5;
 const SIGNATURE_DROP = 3;
 /** Signatures print in a dark pen color whatever the pad drew with (the site is dark green). */
 const PEN = [22, 34, 64] as const;
+/** DocuSign's frame, in its blue: the bracket, the "Signed by:" label and the signature ID. */
+const FRAME = rgb(30 / 255, 68 / 255, 140 / 255);
+/** The signer's name in the script face prints in the pen color. */
+const NAME_INK = rgb(PEN[0] / 255, PEN[1] / 255, PEN[2] / 255);
 
 function dataUrlBytes(url: string): Uint8Array | null {
   const m = /^data:image\/png;base64,([A-Za-z0-9+/]+=*)$/.exec(url.trim());
@@ -418,28 +428,33 @@ async function penSignature(png: Uint8Array): Promise<Uint8Array | "blank" | nul
   return out;
 }
 
-/**
- * Puts a drawn signature on its line: as wide as the box allows, rising above it like a real
- * signature, aspect ratio kept. False when the image is corrupt or blank, so the caller can
- * print the typed /s/ line instead of an empty signature.
- */
-async function drawSignature(doc: PDFDocument, page: PDFPage, box: Box, dataUrl: string) {
+/** A drawn signature as a PDF image, in dark pen when it can be read. Null when corrupt or blank. */
+async function embedSignature(
+  doc: PDFDocument,
+  dataUrl: string,
+): Promise<{ image: PDFImage; asDrawn: boolean } | null> {
   const raw = dataUrlBytes(dataUrl);
-  if (!raw) return false;
+  if (!raw) return null;
   let pen: Uint8Array | "blank" | null;
   try {
     pen = await penSignature(raw);
   } catch {
-    return false;
+    return null;
   }
-  if (pen === "blank") return false;
-  const asDrawn = !pen;
-  let image: PDFImage;
+  if (pen === "blank") return null;
   try {
-    image = await doc.embedPng(pen ?? raw);
+    return { image: await doc.embedPng(pen ?? raw), asDrawn: !pen };
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * Puts a drawn signature on its line: as wide as the box allows, rising above it like a real
+ * signature, aspect ratio kept. Used when the script face didn't load.
+ */
+function drawSignature(page: PDFPage, box: Box, sig: { image: PDFImage; asDrawn: boolean }) {
+  const { image, asDrawn } = sig;
   const [l, t, r, b] = box;
   const scale = Math.min(
     (r - l - 2) / image.width,
@@ -454,7 +469,61 @@ async function drawSignature(doc: PDFDocument, page: PDFPage, box: Box, dataUrl:
     // as drawn, a white pad would hide the printed name above; multiply keeps only the ink
     ...(asDrawn ? { blendMode: BlendMode.Multiply } : {}),
   });
-  return true;
+}
+
+/**
+ * A short ID for one signer's signature, the way DocuSign prints one under each signature: the
+ * first 16 hex digits of a SHA-256 over who signed, when, from where and under which consent.
+ * Page 1 and the signature record print the same ID, so the two can be matched.
+ */
+export async function signatureId(a: PdfAudit, owner: 1 | 2): Promise<string> {
+  const name = (owner === 1 ? a.signer : (a.signer2 ?? "")).trim();
+  const data = new TextEncoder().encode(
+    ["lamp-signature", owner, name, a.signedAt, a.ip ?? "", a.consentVersion ?? ""].join("|"),
+  );
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  return Array.from(hash.slice(0, 8), (b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+}
+
+/**
+ * The signature in DocuSign's format (Stevie, 2026-12-14: "do it exactly how DocuSign does its
+ * format"): a blue bracket on the left with "Signed by:" at its top, the signer's name in a
+ * script face on the line, and the signature ID under the line. It fits between the print-name
+ * rule (5.4pt above the box) and the authorization paragraph (13pt below the line).
+ */
+function drawSignedBy(
+  page: PDFPage,
+  box: Box,
+  name: string,
+  id: string,
+  fonts: { script: PDFFont; regular: PDFFont },
+) {
+  const [l, , r, b] = box;
+  const x = l + 1;
+  const top = 530.6;
+  const bottom = 552.6;
+  const tick = 7;
+  const y = (fromTop: number) => PAGE_HEIGHT - fromTop;
+  const stroke = { thickness: 0.7, color: FRAME };
+  page.drawLine({ start: { x, y: y(top) }, end: { x, y: y(bottom) }, ...stroke });
+  page.drawLine({ start: { x, y: y(top) }, end: { x: x + tick, y: y(top) }, ...stroke });
+  page.drawLine({ start: { x, y: y(bottom) }, end: { x: x + tick, y: y(bottom) }, ...stroke });
+  page.drawText("Signed by:", {
+    x: x + tick + 2,
+    y: y(top) - 1.6,
+    size: 4.4,
+    font: fonts.regular,
+    color: FRAME,
+  });
+  const room = r - x - 6;
+  const size = Math.max(
+    7,
+    Math.min(12.5, room / Math.max(1, fonts.script.widthOfTextAtSize(name, 1))),
+  );
+  page.drawText(name, { x: x + 4, y: y(b) + 1.2, size, font: fonts.script, color: NAME_INK });
+  page.drawText(id, { x: x + 4, y: y(b) - 6.4, size: 4.4, font: fonts.regular, color: FRAME });
 }
 
 // ---------- Page 2 on: real estate schedule, other answers, signature record ----------
@@ -1002,7 +1071,7 @@ function signedAtText(iso: string): string {
 
 const RECORD_LABEL = 120;
 
-function signatureRecord(s: Sheet, a: PdfAudit) {
+function signatureRecord(s: Sheet, a: PdfAudit, marks: SignatureMark[] = []) {
   const agent = a.agent?.trim() ?? "";
   const rows: { label: string; value: string; note?: string }[] = [
     { label: "Signed by", value: `${a.signer}, principal owner #1` },
@@ -1026,6 +1095,15 @@ function signatureRecord(s: Sheet, a: PdfAudit) {
         ? "Drawn by hand on screen, with the full name typed"
         : "Full name typed (/s/)",
     },
+    ...(marks.length
+      ? [
+          {
+            label: "Signature ID",
+            value: marks.map((m) => `${m.id} (${m.name})`).join(" · "),
+            note: "Printed under each signature on page 1.",
+          },
+        ]
+      : []),
     { label: "IP address", value: a.ip?.trim() || "Not recorded" },
     {
       label: "Device",
@@ -1092,6 +1170,35 @@ function signatureRecord(s: Sheet, a: PdfAudit) {
   });
   s.y = top + boxH;
 
+  const drawings = marks.filter((m) => m.drawing);
+  if (drawings.length) {
+    const h = 34;
+    s.y += 12;
+    ensure(s, 11 + h + 18);
+    put(s, "SIGNATURE AS DRAWN", LEFT, s.y, 5.5, { bold: true, color: GREEN, spacing: 1 });
+    s.y += 11;
+    const colW = WIDTH / 2;
+    drawings.forEach((m, i) => {
+      const img = m.drawing!;
+      const scale = Math.min((colW - 20) / img.width, h / img.height, 1);
+      const x = LEFT + i * colW;
+      s.page.drawImage(img, {
+        x,
+        y: PAGE_HEIGHT - s.y - h + (h - img.height * scale),
+        width: img.width * scale,
+        height: img.height * scale,
+      });
+      s.page.drawLine({
+        start: { x, y: PAGE_HEIGHT - s.y - h - 2 },
+        end: { x: x + colW - 20, y: PAGE_HEIGHT - s.y - h - 2 },
+        thickness: 0.5,
+        color: LINE,
+      });
+      put(s, `${m.name} · ${m.id}`, x, s.y + h + 5, 6, { color: MUTED });
+    });
+    s.y += h + 14;
+  }
+
   if (a.consentText) {
     const lines = wrap(s, a.consentText, 5.9, WIDTH);
     s.y += 12;
@@ -1124,6 +1231,7 @@ function addSchedulePages(
   fonts: { regular: PDFFont; bold: PDFFont },
   clean: (s: string) => string,
   v: ApplicationValues,
+  marks: SignatureMark[] = [],
 ) {
   const s: Sheet = {
     doc,
@@ -1138,7 +1246,7 @@ function addSchedulePages(
   startPage(s);
   if (v.realEstate) realEstatePart(s, v.realEstate);
   if (v.extra?.length) extraPart(s, v.extra);
-  if (v.audit) signatureRecord(s, v.audit);
+  if (v.audit) signatureRecord(s, v.audit, marks);
   const total = s.pages.length + 1;
   s.pages.forEach((page, i) => {
     s.page = page;
@@ -1205,12 +1313,19 @@ function relabelBalancesTab(page: PDFPage, bold: PDFFont) {
  */
 export type PdfPages = "lender" | "all";
 
-/** Inter, the face the template is printed in (public/fonts, SIL Open Font License). */
+/**
+ * Inter, the face the template is printed in, and Dancing Script for the signer's name in the
+ * signature block (public/fonts, both SIL Open Font License).
+ */
 export const PDF_FONT_URLS = {
   regular: "/fonts/Inter-Regular.ttf",
   bold: "/fonts/Inter-Bold.ttf",
+  script: "/fonts/DancingScript-Regular.ttf",
 } as const;
-export type PdfFonts = { regular: Uint8Array; bold: Uint8Array };
+export type PdfFonts = { regular: Uint8Array; bold: Uint8Array; script?: Uint8Array };
+
+/** One signer's signature: the ID printed with it, and the drawing they made, if any. */
+type SignatureMark = { owner: 1 | 2; name: string; id: string; drawing: PDFImage | null };
 
 /** Builds the prefilled application from the template's bytes: fillable, or flat once signed. */
 export async function buildApplicationPdf(
@@ -1226,10 +1341,18 @@ export async function buildApplicationPdf(
   // layer stays right but the page prints gaps), and a fillable form needs every letter anyway.
   let font: PDFFont;
   let bold: PDFFont;
+  let script: PDFFont | null = null;
   if (fonts) {
     doc.registerFontkit(fontkit);
     font = await doc.embedFont(fonts.regular);
     bold = await doc.embedFont(fonts.bold);
+    if (fonts.script) {
+      try {
+        script = await doc.embedFont(fonts.script);
+      } catch {
+        script = null;
+      }
+    }
   } else {
     font = await doc.embedFont(StandardFonts.Helvetica);
     bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -1239,19 +1362,32 @@ export async function buildApplicationPdf(
   const clean = winAnsi(font);
   const text = { ...values.text };
 
-  // Drawn signatures go on the page under the (then read-only) signature fields. One that
-  // can't be read falls back to the typed /s/ line, so the form never looks unsigned.
+  // Signatures go on the page under the (then read-only) signature fields, in DocuSign's
+  // format: "Signed by:", the name in the script face, the signature ID. What they drew goes on
+  // the signature record. Without the script face the drawing goes on the line as before, and
+  // one that can't be read falls back to the typed /s/ line, so the form never looks unsigned.
   const drawn = new Set<string>();
-  const signers: [SignatureLine, string | null | undefined][] = [
-    ["owner1_signature", values.audit?.signer],
-    ["owner2_signature", values.audit?.signer2],
+  const marks: SignatureMark[] = [];
+  const signers: [SignatureLine, 1 | 2, string | null | undefined][] = [
+    ["owner1_signature", 1, values.audit?.signer],
+    ["owner2_signature", 2, values.audit?.signer2],
   ];
-  for (const [line, signer] of signers) {
-    const png = values.images?.[line];
+  for (const [line, owner, signer] of signers) {
     const box = TEXT_FIELDS[line];
-    if (!png || !box) continue;
-    if (await drawSignature(doc, page, box, png)) drawn.add(line);
-    else if (!text[line] && signer) text[line] = `/s/ ${signer} (signed electronically)`;
+    const name = signer?.trim() ?? "";
+    if (!box || !values.audit || !name) continue;
+    const png = values.images?.[line];
+    const sig = png ? await embedSignature(doc, png) : null;
+    if (!png && text[line]) continue; // typed /s/ line from before drawing existed
+    const id = await signatureId(values.audit, owner);
+    marks.push({ owner, name, id, drawing: sig?.image ?? null });
+    if (script && canWrite(script, name)) {
+      drawSignedBy(page, box, name, id, { script, regular: font });
+      drawn.add(line);
+    } else if (sig) {
+      drawSignature(page, box, sig);
+      drawn.add(line);
+    } else if (!text[line]) text[line] = `/s/ ${name} (signed electronically)`;
   }
 
   for (const [name, box] of Object.entries(TEXT_FIELDS)) {
@@ -1273,7 +1409,7 @@ export async function buildApplicationPdf(
   }
 
   if ((!signed || pages === "all") && (values.realEstate || values.extra?.length || values.audit)) {
-    addSchedulePages(doc, { regular: font, bold }, clean, values);
+    addSchedulePages(doc, { regular: font, bold }, clean, values, marks);
   }
   doc.setTitle("Lamp Working Capital Application");
   doc.setCreator("Lamp");
@@ -1286,10 +1422,11 @@ export async function applicationPdfBytes(
   full?: ApplicationValues,
   pages: PdfPages = "all",
 ): Promise<Uint8Array> {
-  const [res, reg, bold] = await Promise.all([
+  const [res, reg, bold, script] = await Promise.all([
     fetch(APPLICATION_TEMPLATE_URL),
     fetch(PDF_FONT_URLS.regular).catch(() => null),
     fetch(PDF_FONT_URLS.bold).catch(() => null),
+    fetch(PDF_FONT_URLS.script).catch(() => null),
   ]);
   if (!res.ok) throw new Error("Couldn't load the application form.");
   // without Inter the PDF still builds, in Helvetica
@@ -1298,6 +1435,7 @@ export async function applicationPdfBytes(
       ? {
           regular: new Uint8Array(await reg.arrayBuffer()),
           bold: new Uint8Array(await bold.arrayBuffer()),
+          ...(script?.ok ? { script: new Uint8Array(await script.arrayBuffer()) } : {}),
         }
       : undefined;
   return buildApplicationPdf(await res.arrayBuffer(), full ?? applicationValues(src), pages, fonts);

@@ -97,9 +97,6 @@ const PURPOSE_BOX: Record<string, keyof typeof CHECKBOXES> = {
   other: "use_other",
 };
 
-/** "$50k – $100k" printed after the form's own "$" reads "50k – 100k". */
-const dropDollar = (s: string | undefined) => (s ? s.replace(/\$/g, "") : undefined);
-
 /** What the online application already knows, mapped onto the paper form's boxes. */
 export function applicationValues(src: ApplicationSource): ApplicationValues {
   const a = src.answers ?? {};
@@ -113,7 +110,7 @@ export function applicationValues(src: ApplicationSource): ApplicationValues {
     business_phone: src.phone ?? undefined,
     business_email: src.email ?? undefined,
     business_start_date: label("tib"),
-    monthly_revenue: dropDollar(label("revenue")),
+    monthly_revenue: label("revenue"),
     industry: label("industry"),
     owner1_first_name: src.first_name ?? undefined,
     owner1_mobile: src.phone ?? undefined,
@@ -151,8 +148,9 @@ const clear = (box: Box) =>
   }) as unknown as FieldAppearanceOptions;
 
 /** Every filled-in answer prints at this one size, in the template's own face (Inter Bold, in
- *  black: in Regular the answers read faint next to the labels, Stevie 2026-12-14). */
-const VALUE_PT = 8.5;
+ *  black: in Regular the answers read faint next to the labels, Stevie 2026-12-14). 9.75pt is
+ *  the size of the answers on Stevie's own filled-in sample of this page. */
+const VALUE_PT = 9.75;
 
 function addText(form: PDFForm, page: PDFPage, name: string, box: Box, value: string) {
   const field = form.createTextField(name);
@@ -490,8 +488,10 @@ export async function signatureId(a: PdfAudit, owner: 1 | 2): Promise<string> {
 /**
  * The signature in DocuSign's format (Stevie, 2026-12-14: "do it exactly how DocuSign does its
  * format"): a blue bracket on the left with "Signed by:" at its top, the signer's name in a
- * script face on the line, and the signature ID under the line. It fits between the print-name
- * rule (5.4pt above the box) and the authorization paragraph (13pt below the line).
+ * script face on the line, and the signature ID. The signature row on the page is one cell
+ * (label, then the line, then the row's rule about 4pt under it), so everything sits between
+ * the label and the line: "Signed by:" and the ID share the strip under the label, the name
+ * sits on the line, and the bracket ends just under the line, above the row's rule.
  */
 function drawSignedBy(
   page: PDFPage,
@@ -500,11 +500,12 @@ function drawSignedBy(
   id: string,
   fonts: { script: PDFFont; regular: PDFFont },
 ) {
-  const [l, , r, b] = box;
+  const [l, t, r, b] = box;
   const x = l + 1;
-  const top = 530.6;
-  const bottom = 552.6;
+  const top = t + 0.3;
+  const bottom = b + 2.8;
   const tick = 7;
+  const small = 4.2;
   const y = (fromTop: number) => PAGE_HEIGHT - fromTop;
   const stroke = { thickness: 0.7, color: FRAME };
   page.drawLine({ start: { x, y: y(top) }, end: { x, y: y(bottom) }, ...stroke });
@@ -512,18 +513,24 @@ function drawSignedBy(
   page.drawLine({ start: { x, y: y(bottom) }, end: { x: x + tick, y: y(bottom) }, ...stroke });
   page.drawText("Signed by:", {
     x: x + tick + 2,
-    y: y(top) - 1.6,
-    size: 4.4,
+    y: y(top + small - 0.4),
+    size: small,
+    font: fonts.regular,
+    color: FRAME,
+  });
+  page.drawText(id, {
+    x: r - 1 - fonts.regular.widthOfTextAtSize(id, small),
+    y: y(top + small - 0.4),
+    size: small,
     font: fonts.regular,
     color: FRAME,
   });
   const room = r - x - 6;
   const size = Math.max(
-    7,
-    Math.min(12.5, room / Math.max(1, fonts.script.widthOfTextAtSize(name, 1))),
+    6.5,
+    Math.min(10.5, room / Math.max(1, fonts.script.widthOfTextAtSize(name, 1))),
   );
   page.drawText(name, { x: x + 4, y: y(b) + 1.2, size, font: fonts.script, color: NAME_INK });
-  page.drawText(id, { x: x + 4, y: y(b) - 6.4, size: 4.4, font: fonts.regular, color: FRAME });
 }
 
 // ---------- Page 2 on: real estate schedule, other answers, signature record ----------
@@ -1262,50 +1269,6 @@ function addSchedulePages(
   });
 }
 
-// ---------- Page 1's balances tab ----------
-
-/**
- * The template's balances tab reads "CURRENT LOAN / CASH ADVANCE BALANCES", and merchants get
- * this PDF, so the tab is drawn again over it, wider, with the new label in Inter Bold (the
- * template's own face) at the other tabs' size and tracking. Measured from the template (8px of
- * its padding is 4.811pt); drop this once the template itself is re-exported with the new label.
- */
-const BALANCES_TAB = {
-  label: "CURRENT FUNDING / CASH ADVANCE BALANCES",
-  left: 39.75,
-  top: 397.297,
-  height: 12.028,
-  radius: 1.8,
-  pad: 4.811,
-  baseline: 405.12,
-  size: 6.411,
-  /** In em, after every letter. */
-  tracking: 0.14,
-};
-/** The template's own tab fill: FOREST as it writes it, which some viewers round one shade off. */
-const TAB_FILL = rgb(0.0549, 0.2314, 0.1725);
-
-function relabelBalancesTab(page: PDFPage, bold: PDFFont) {
-  const t = BALANCES_TAB;
-  const w =
-    bold.widthOfTextAtSize(t.label, t.size) + t.label.length * t.tracking * t.size + 2 * t.pad;
-  const { radius: r, height: h } = t;
-  page.drawSvgPath(`M0 ${h} L0 ${r} Q0 0 ${r} 0 L${w - r} 0 Q${w} 0 ${w} ${r} L${w} ${h} Z`, {
-    x: t.left,
-    y: PAGE_HEIGHT - t.top,
-    color: TAB_FILL,
-  });
-  page.pushOperators(setCharacterSpacing(t.tracking * t.size));
-  page.drawText(t.label, {
-    x: t.left + t.pad,
-    y: PAGE_HEIGHT - t.baseline,
-    size: t.size,
-    font: bold,
-    color: WHITE,
-  });
-  page.pushOperators(setCharacterSpacing(0));
-}
-
 /**
  * Which pages: "lender" is page 1 alone (what goes to reps and funders), "all" adds the schedule
  * and the signature record. Only a signed application has a lender copy; an unsigned one is a
@@ -1357,7 +1320,6 @@ export async function buildApplicationPdf(
     font = await doc.embedFont(StandardFonts.Helvetica);
     bold = await doc.embedFont(StandardFonts.HelveticaBold);
   }
-  relabelBalancesTab(page, bold);
   const form = doc.getForm();
   const clean = winAnsi(font);
   const text = { ...values.text };

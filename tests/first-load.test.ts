@@ -29,7 +29,7 @@ const PAGES: [string, string][] = [
 
 Deno.test("boxes: the positions stand alone, with nothing to load", () => {
   assert(!/^import /m.test(boxes));
-  assertEquals(TEXT_FIELDS["legal_name"], [45, 121.5, 305, 132]);
+  assertEquals(TEXT_FIELDS["legal_name"], [27.75, 90, 299.62, 104.25]);
   assert(Object.keys(TEXT_FIELDS).length > 50 && Object.keys(CHECKBOXES).length === 13);
   // one table, not two: the builder uses these same boxes
   assert(

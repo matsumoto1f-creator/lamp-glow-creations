@@ -576,8 +576,9 @@ const officeDay = (iso: string) => {
 };
 
 /** "50000" prints as "$50,000" and "50k" as "$50k"; anything already marked or worded stays. */
+/** Money as Stevie's page prints it ("$85,000"): the page has no "$" of its own. */
 const dollars = (s: string) => {
-  const t = s.trim();
+  const t = s.replace(/\$/g, "").trim();
   if (/^\d+(\.\d+)?$/.test(t)) return `$${Number(t).toLocaleString("en-US")}`;
   return /^\d/.test(t) ? `$${t}` : t;
 };
@@ -608,13 +609,13 @@ export function detailsToPdf(d: Details, signed: PdfSignature): PdfFill {
     business_start_date: usDate(b.start_date),
     ein: fmtEin(b.ein),
     entity_type: b.entity_type,
-    monthly_revenue: b.monthly_revenue.replace(/\$/g, ""),
-    monthly_card_volume: b.card_volume.replace(/\$/g, ""),
+    monthly_revenue: dollars(b.monthly_revenue),
+    monthly_card_volume: dollars(b.card_volume),
     industry: b.industry,
     business_bank: b.bank,
     monthly_deposit_count: b.deposit_count,
-    monthly_rent: b.premises === "rent" ? b.rent.replace(/\$/g, "") : "",
-    amount_requested: d.request.amount,
+    monthly_rent: b.premises === "rent" ? dollars(b.rent) : "",
+    amount_requested: dollars(d.request.amount),
     lamp_rep: "",
   };
   d.owners.slice(0, 2).forEach((o, i) => {

@@ -850,8 +850,9 @@ function PaperPage({
         />
         {/* cqw is measured against the nearest container above the element that uses it, so the
             text size is set here, inside the page (a size on the page itself measured the window
-            and came out ~70% too big on wide screens, overflowing the boxes) */}
-        <div className="absolute inset-0 leading-none" style={{ fontSize: "1.3cqw" }}>
+            and came out ~70% too big on wide screens, overflowing the boxes). 1.5cqw of the 612pt
+            page is about 9.2pt, just under the 9.75pt the PDF prints, so typed text fits the same boxes */}
+        <div className="absolute inset-0 leading-none" style={{ fontSize: "1.5cqw" }}>
           {PAPER_ITEMS.map((item, i) =>
             tap ? (
               <TapBox

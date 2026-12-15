@@ -15,6 +15,8 @@ import {
   type Attachment,
   b64url,
   buildMime,
+  ccList,
+  copyTo,
   emailText,
   type FileSummary,
   type Match,
@@ -227,11 +229,16 @@ export async function sendToFunders(request: Request): Promise<Response> {
         pkg.attachments.map((a) => a.name),
         MAILBOX(),
       );
+      const copy = await svc
+        .from("funders")
+        .select("cc_emails")
+        .eq("id", p.match.funder_id)
+        .maybeSingle();
       results.push({
         funder_id: p.match.funder_id,
         funder: p.match.funder_name,
         status: "would_send",
-        detail: `${p.match.submission_email} · ${t.subject} · ${pkg.attachments.length} attachments, ${Math.round(pkg.bytes / 1024)} KB`,
+        detail: `${p.match.submission_email}${copyTo(ccList(copy.data?.cc_emails))} · ${t.subject} · ${pkg.attachments.length} attachments, ${Math.round(pkg.bytes / 1024)} KB`,
       });
     }
     return json(200, {
@@ -274,13 +281,15 @@ export async function sendToFunders(request: Request): Promise<Response> {
     }
     const contact = await svc
       .from("funders")
-      .select("contact_name")
+      .select("contact_name, cc_emails")
       .eq("id", f.funder_id)
       .maybeSingle();
     const t = emailText(pkg.summary, contact.data?.contact_name ?? null, names, MAILBOX());
+    const cc = ccList(contact.data?.cc_emails);
     const raw = buildMime({
       from: `Lamp <${MAILBOX()}>`,
       to: f.submission_email!,
+      cc,
       subject: t.subject,
       body: t.body,
       attachments: pkg.attachments,
@@ -322,14 +331,14 @@ export async function sendToFunders(request: Request): Promise<Response> {
       appId,
       actor,
       "submitted_to_funder",
-      `Sent to ${f.funder_name} at ${f.submission_email}${mode === "auto" ? " (automatic)" : ""}`,
-      { funder_id: f.funder_id, message_id: msg.id ?? null, attachments: names },
+      `Sent to ${f.funder_name} at ${f.submission_email}${copyTo(cc)}${mode === "auto" ? " (automatic)" : ""}`,
+      { funder_id: f.funder_id, message_id: msg.id ?? null, attachments: names, cc },
     );
     results.push({
       funder_id: f.funder_id,
       funder: f.funder_name,
       status: "sent",
-      detail: f.submission_email ?? "",
+      detail: `${f.submission_email ?? ""}${copyTo(cc)}`,
     });
     sent++;
   }

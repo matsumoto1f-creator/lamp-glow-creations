@@ -25,6 +25,11 @@ export type FunderRow = {
   min_monthly_deposits: number | null;
   min_credit_score: number | null;
   max_positions: number | null;
+  max_negative_days: number | null;
+  min_deposit_count: number | null;
+  max_holdback_pct: number | null;
+  min_ownership_pct: number | null;
+  cc_emails: string[];
   industries_excluded: string[];
   states_excluded: string[];
   contact_name: string | null;
@@ -37,7 +42,7 @@ export type FunderRow = {
 };
 
 export const FUNDER_COLUMNS =
-  "id,name,type,active,paper_grades,min_amount,max_amount,min_months_in_business,min_monthly_deposits,min_credit_score,max_positions,industries_excluded,states_excluded,contact_name,contact_email,contact_phone,submission_email,portal_url,commission_points,notes";
+  "id,name,type,active,paper_grades,min_amount,max_amount,min_months_in_business,min_monthly_deposits,min_credit_score,max_positions,max_negative_days,min_deposit_count,max_holdback_pct,min_ownership_pct,cc_emails,industries_excluded,states_excluded,contact_name,contact_email,contact_phone,submission_email,portal_url,commission_points,notes";
 
 type Draft = Record<
   | "name"
@@ -49,6 +54,11 @@ type Draft = Record<
   | "min_monthly_deposits"
   | "min_credit_score"
   | "max_positions"
+  | "max_negative_days"
+  | "min_deposit_count"
+  | "max_holdback_pct"
+  | "min_ownership_pct"
+  | "cc_emails"
   | "industries_excluded"
   | "states_excluded"
   | "contact_name"
@@ -71,6 +81,11 @@ const EMPTY: Draft = {
   min_monthly_deposits: "",
   min_credit_score: "",
   max_positions: "",
+  max_negative_days: "",
+  min_deposit_count: "",
+  max_holdback_pct: "",
+  min_ownership_pct: "",
+  cc_emails: "",
   industries_excluded: "",
   states_excluded: "",
   contact_name: "",
@@ -94,6 +109,11 @@ const toDraft = (f: FunderRow): Draft => ({
   min_monthly_deposits: str(f.min_monthly_deposits),
   min_credit_score: str(f.min_credit_score),
   max_positions: str(f.max_positions),
+  max_negative_days: str(f.max_negative_days),
+  min_deposit_count: str(f.min_deposit_count),
+  max_holdback_pct: str(f.max_holdback_pct),
+  min_ownership_pct: str(f.min_ownership_pct),
+  cc_emails: (f.cc_emails ?? []).join(", "),
   industries_excluded: f.industries_excluded.join(", "),
   states_excluded: f.states_excluded.join(", "),
   contact_name: str(f.contact_name),
@@ -114,6 +134,10 @@ const numOrNull = (s: string) => {
   const n = Number(s.trim());
   return s.trim() && Number.isFinite(n) ? n : null;
 };
+const pctOrNull = (s: string) => {
+  const n = numOrNull(s.replace(/%/g, ""));
+  return n !== null && n >= 0 && n <= 100 ? n : null;
+};
 const textOrNull = (s: string) => s.trim() || null;
 
 function toRow(d: Draft) {
@@ -128,6 +152,11 @@ function toRow(d: Draft) {
     min_monthly_deposits: parseMoney(d.min_monthly_deposits),
     min_credit_score: intOrNull(d.min_credit_score),
     max_positions: intOrNull(d.max_positions),
+    max_negative_days: intOrNull(d.max_negative_days),
+    min_deposit_count: intOrNull(d.min_deposit_count),
+    max_holdback_pct: pctOrNull(d.max_holdback_pct),
+    min_ownership_pct: pctOrNull(d.min_ownership_pct),
+    cc_emails: listOf(d.cc_emails),
     industries_excluded: listOf(d.industries_excluded),
     states_excluded: listOf(d.states_excluded).map((s) => s.toUpperCase()),
     contact_name: textOrNull(d.contact_name),
@@ -250,7 +279,7 @@ export function Funders({ isAdmin }: { isAdmin: boolean }) {
     if (
       on &&
       !window.confirm(
-        `Send matched files to ${f.name} automatically?\n\nOnce a file has its signed application and 3 bank statements, it goes to ${f.submission_email} with no one clicking Send.`,
+        `Send matched files to ${f.name} automatically?\n\nOnce a file has its signed application and 3 bank statements, it goes to ${f.submission_email}${f.cc_emails?.length ? `, with a copy to ${f.cc_emails.join(", ")}` : ""} with no one clicking Send.`,
       )
     ) {
       return;
@@ -451,6 +480,38 @@ export function Funders({ isAdmin }: { isAdmin: boolean }) {
                 onChange={(e) => set("max_positions")(e.target.value)}
               />
             </Field>
+            <Field label="Most negative days a month" hint="From the bank statements">
+              <input
+                className={input}
+                inputMode="numeric"
+                value={draft.max_negative_days}
+                onChange={(e) => set("max_negative_days")(e.target.value)}
+              />
+            </Field>
+            <Field label="Fewest deposits a month" hint="From the bank statements">
+              <input
+                className={input}
+                inputMode="numeric"
+                value={draft.min_deposit_count}
+                onChange={(e) => set("min_deposit_count")(e.target.value)}
+              />
+            </Field>
+            <Field label="Most of revenue already owed to other advances" hint="Percent, e.g. 30">
+              <input
+                className={input}
+                inputMode="numeric"
+                value={draft.max_holdback_pct}
+                onChange={(e) => set("max_holdback_pct")(e.target.value)}
+              />
+            </Field>
+            <Field label="Least the owners must hold together" hint="Percent, e.g. 51">
+              <input
+                className={input}
+                inputMode="numeric"
+                value={draft.min_ownership_pct}
+                onChange={(e) => set("min_ownership_pct")(e.target.value)}
+              />
+            </Field>
             <Field label="Industries it won't fund" hint="Comma separated">
               <input
                 className={input}
@@ -471,6 +532,13 @@ export function Funders({ isAdmin }: { isAdmin: boolean }) {
                 type="email"
                 value={draft.submission_email}
                 onChange={(e) => set("submission_email")(e.target.value)}
+              />
+            </Field>
+            <Field label="Copy files to" hint="Comma separated emails">
+              <input
+                className={input}
+                value={draft.cc_emails}
+                onChange={(e) => set("cc_emails")(e.target.value)}
               />
             </Field>
             <Field label="Funder portal link">

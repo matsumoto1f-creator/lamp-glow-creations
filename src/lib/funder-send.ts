@@ -151,6 +151,16 @@ export function safeFilename(name: string): string {
 }
 
 /** A multipart/mixed message: one text part, then each attachment. */
+/** A funder's copy-to addresses: valid-looking ones only, each once, at most five. */
+export function ccList(list: readonly (string | null)[] | null | undefined): string[] {
+  const seen = new Set<string>();
+  for (const v of list ?? []) {
+    const e = (v ?? "").trim();
+    if (/^[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>"]+$/.test(e)) seen.add(e.toLowerCase());
+  }
+  return [...seen].slice(0, 5);
+}
+
 export function buildMime(opts: {
   from: string;
   to: string;

@@ -15,6 +15,7 @@ import {
   type Attachment,
   b64url,
   buildMime,
+  ccList,
   emailText,
   type FileSummary,
   type Match,
@@ -274,13 +275,14 @@ export async function sendToFunders(request: Request): Promise<Response> {
     }
     const contact = await svc
       .from("funders")
-      .select("contact_name")
+      .select("contact_name, cc_emails")
       .eq("id", f.funder_id)
       .maybeSingle();
     const t = emailText(pkg.summary, contact.data?.contact_name ?? null, names, MAILBOX());
     const raw = buildMime({
       from: `Lamp <${MAILBOX()}>`,
       to: f.submission_email!,
+      cc: ccList(contact.data?.cc_emails),
       subject: t.subject,
       body: t.body,
       attachments: pkg.attachments,

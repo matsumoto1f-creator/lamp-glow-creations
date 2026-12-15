@@ -1614,6 +1614,11 @@ export type Database = {
         Row: {
           active: boolean
           auto_send: boolean
+          cc_emails: string[]
+          max_holdback_pct: number | null
+          max_negative_days: number | null
+          min_deposit_count: number | null
+          min_ownership_pct: number | null
           commission_points: number | null
           contact_email: string | null
           contact_name: string | null
@@ -1639,6 +1644,11 @@ export type Database = {
         Insert: {
           active?: boolean
           auto_send?: boolean
+          cc_emails?: string[]
+          max_holdback_pct?: number | null
+          max_negative_days?: number | null
+          min_deposit_count?: number | null
+          min_ownership_pct?: number | null
           commission_points?: number | null
           contact_email?: string | null
           contact_name?: string | null
@@ -1664,6 +1674,11 @@ export type Database = {
         Update: {
           active?: boolean
           auto_send?: boolean
+          cc_emails?: string[]
+          max_holdback_pct?: number | null
+          max_negative_days?: number | null
+          min_deposit_count?: number | null
+          min_ownership_pct?: number | null
           commission_points?: number | null
           contact_email?: string | null
           contact_name?: string | null

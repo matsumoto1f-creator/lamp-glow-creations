@@ -575,10 +575,11 @@ const officeDay = (iso: string) => {
   }).format(t);
 };
 
-/** "50000" prints as "$50,000" and "50k" as "$50k"; anything already marked or worded stays. */
-/** Money as Stevie's page prints it ("$85,000"): the page has no "$" of its own. */
+/** "50000" prints as "$50,000" and "50k" as "$50k"; anything already marked ("$50k – $100k")
+ *  or worded stays. Stevie's page has no "$" of its own, so every money box goes through this. */
 const dollars = (s: string) => {
-  const t = s.replace(/\$/g, "").trim();
+  const t = s.trim();
+  if (t.includes("$")) return t;
   if (/^\d+(\.\d+)?$/.test(t)) return `$${Number(t).toLocaleString("en-US")}`;
   return /^\d/.test(t) ? `$${t}` : t;
 };

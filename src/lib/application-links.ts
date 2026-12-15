@@ -195,7 +195,7 @@ export function applicationPdfUrl(site: string, repSlug: string): string {
 /**
  * The blank fillable form, for "Prefer paper? Download the PDF": the template with a field over
  * every box, made by
- * buildApplicationPdf(template, { text: {}, checked: {} }, "all", Inter). Rebuild it when the
+ * buildApplicationPdf(template, { text: {}, checked: {} }, "all", Inter with Medium). Rebuild it when the
  * template in public/forms changes.
  */
 export const BLANK_APPLICATION_PDF = "/forms/lamp-application.pdf";

@@ -147,16 +147,41 @@ const clear = (box: Box) =>
     backgroundColor: undefined,
   }) as unknown as FieldAppearanceOptions;
 
-/** Every filled-in answer prints at this one size, in the template's own face (Inter Bold, in
- *  black: in Regular the answers read faint next to the labels, Stevie 2026-12-14). 9.75pt is
- *  the size of the answers on Stevie's own filled-in sample of this page. */
+/** Every filled-in answer prints at this one size and face: Inter Medium at 9.75pt in near-black,
+ *  as on Stevie's own filled-in sample of this page (2026-12-14). Regular read faint next to the
+ *  labels (Stevie, 2026-12-14); his sample settles on Medium, between the two. */
 const VALUE_PT = 9.75;
+/** A long answer shrinks to fit its box rather than being cut off, but no smaller than this. */
+const MIN_VALUE_PT = 6.5;
+/** The room pdf-lib leaves inside a text field, left and right together. */
+const FIELD_PAD = 4;
 
-function addText(form: PDFForm, page: PDFPage, name: string, box: Box, value: string) {
+/** The size an answer prints at: 9.75pt, or smaller so the whole answer fits its box. */
+export function valueSize(font: PDFFont | null, box: Box, value: string): number {
+  if (!font || !value) return VALUE_PT;
+  let wide = 0;
+  try {
+    wide = font.widthOfTextAtSize(value, VALUE_PT);
+  } catch {
+    return VALUE_PT;
+  }
+  const room = box[2] - box[0] - FIELD_PAD;
+  if (wide <= room) return VALUE_PT;
+  return Math.max(MIN_VALUE_PT, Math.floor((VALUE_PT * room * 4) / wide) / 4);
+}
+
+function addText(
+  form: PDFForm,
+  page: PDFPage,
+  name: string,
+  box: Box,
+  value: string,
+  font: PDFFont | null,
+) {
   const field = form.createTextField(name);
   if (value) field.setText(value);
   field.addToPage(page, clear(box));
-  field.setFontSize(VALUE_PT);
+  field.setFontSize(valueSize(font, box, value));
   return field;
 }
 
@@ -226,11 +251,11 @@ function canWrite(font: PDFFont, text: string): boolean {
 
 /**
  * How far a drawn signature may rise above its box, and dip below its line, like ink on paper.
- * The print-name rule's lower edge is only 5.4pt above the signature box, so the rise stops just
- * under it: a taller one (11pt, 24pt were tried) writes the signature over the printed name, and
- * clipping at the rule cuts off its loops. A 3:1 signature prints 17pt tall at most.
+ * On Stevie's page the cell's "OWNER #1 SIGNATURE" label ends 1.5pt above the box and the row's
+ * rule is 4pt under the box, so the drawing stays between the two: 18pt tall at most. (On the
+ * old page a taller rise wrote over the printed name; here it would write over the label.)
  */
-const SIGNATURE_RISE = 5;
+const SIGNATURE_RISE = 1;
 const SIGNATURE_DROP = 3;
 /** Signatures print in a dark pen color whatever the pad drew with (the site is dark green). */
 const PEN = [22, 34, 64] as const;
@@ -1107,7 +1132,7 @@ function signatureRecord(s: Sheet, a: PdfAudit, marks: SignatureMark[] = []) {
           {
             label: "Signature ID",
             value: marks.map((m) => `${m.id} (${m.name})`).join(" · "),
-            note: "Printed under each signature on page 1.",
+            note: "Printed with each signature on page 1.",
           },
         ]
       : []),
@@ -1283,9 +1308,16 @@ export type PdfPages = "lender" | "all";
 export const PDF_FONT_URLS = {
   regular: "/fonts/Inter-Regular.ttf",
   bold: "/fonts/Inter-Bold.ttf",
+  medium: "/fonts/Inter-Medium.ttf",
   script: "/fonts/DancingScript-Regular.ttf",
 } as const;
-export type PdfFonts = { regular: Uint8Array; bold: Uint8Array; script?: Uint8Array };
+export type PdfFonts = {
+  regular: Uint8Array;
+  bold: Uint8Array;
+  /** The answers' face: Inter Medium, as on Stevie's sample. Without it they print in Bold. */
+  medium?: Uint8Array;
+  script?: Uint8Array;
+};
 
 /** One signer's signature: the ID printed with it, and the drawing they made, if any. */
 type SignatureMark = { owner: 1 | 2; name: string; id: string; drawing: PDFImage | null };
@@ -1304,11 +1336,13 @@ export async function buildApplicationPdf(
   // layer stays right but the page prints gaps), and a fillable form needs every letter anyway.
   let font: PDFFont;
   let bold: PDFFont;
+  let answers: PDFFont;
   let script: PDFFont | null = null;
   if (fonts) {
     doc.registerFontkit(fontkit);
     font = await doc.embedFont(fonts.regular);
     bold = await doc.embedFont(fonts.bold);
+    answers = fonts.medium ? await doc.embedFont(fonts.medium) : bold;
     if (fonts.script) {
       try {
         script = await doc.embedFont(fonts.script);
@@ -1319,6 +1353,7 @@ export async function buildApplicationPdf(
   } else {
     font = await doc.embedFont(StandardFonts.Helvetica);
     bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    answers = bold;
   }
   const form = doc.getForm();
   const clean = winAnsi(font);
@@ -1353,7 +1388,7 @@ export async function buildApplicationPdf(
   }
 
   for (const [name, box] of Object.entries(TEXT_FIELDS)) {
-    const field = addText(form, page, name, box, clean(text[name] ?? ""));
+    const field = addText(form, page, name, box, clean(text[name] ?? ""), answers);
     if (drawn.has(name)) field.enableReadOnly();
   }
   for (const [name, box] of Object.entries(CHECKBOXES)) {
@@ -1361,7 +1396,7 @@ export async function buildApplicationPdf(
     cb.addToPage(page, clear(box));
     if (values.checked[name as keyof typeof CHECKBOXES]) cb.check();
   }
-  form.updateFieldAppearances(bold);
+  form.updateFieldAppearances(answers);
   // signed: print every answer into the page so no PDF reader can change it. pdf-lib leaves the
   // fields' widget entries on the page after flattening; the template has none of its own.
   if (signed) {
@@ -1384,10 +1419,11 @@ export async function applicationPdfBytes(
   full?: ApplicationValues,
   pages: PdfPages = "all",
 ): Promise<Uint8Array> {
-  const [res, reg, bold, script] = await Promise.all([
+  const [res, reg, bold, medium, script] = await Promise.all([
     fetch(APPLICATION_TEMPLATE_URL),
     fetch(PDF_FONT_URLS.regular).catch(() => null),
     fetch(PDF_FONT_URLS.bold).catch(() => null),
+    fetch(PDF_FONT_URLS.medium).catch(() => null),
     fetch(PDF_FONT_URLS.script).catch(() => null),
   ]);
   if (!res.ok) throw new Error("Couldn't load the application form.");
@@ -1397,6 +1433,7 @@ export async function applicationPdfBytes(
       ? {
           regular: new Uint8Array(await reg.arrayBuffer()),
           bold: new Uint8Array(await bold.arrayBuffer()),
+          ...(medium?.ok ? { medium: new Uint8Array(await medium.arrayBuffer()) } : {}),
           ...(script?.ok ? { script: new Uint8Array(await script.arrayBuffer()) } : {}),
         }
       : undefined;

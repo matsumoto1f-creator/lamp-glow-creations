@@ -811,7 +811,8 @@ function PaperPage({
           "absolute flex items-center justify-center rounded-sm",
           !image && "bg-leaf/25 ring-1 ring-leaf hover:bg-leaf/40",
         )}
-        style={{ ...place(pad(box, 0, 4)) }}
+        // on Stevie's page the cell's label ends 1.5pt above the box: grow to it, not over it
+        style={{ ...place(pad(box, 0, 1.5)) }}
       >
         {image ? (
           <img src={image} alt="Signature" className="h-full w-full object-contain" />
@@ -827,7 +828,7 @@ function PaperPage({
   };
   const printed = (box: Box, text: string) => (
     <span
-      className="absolute flex items-center overflow-hidden whitespace-nowrap px-[0.3cqw] font-semibold text-ink"
+      className="absolute flex items-center overflow-hidden whitespace-nowrap px-[0.3cqw] font-medium text-ink"
       style={place(box)}
     >
       {text}
@@ -921,7 +922,7 @@ const pad = ([x0, y0, x1, y1]: Box, dx: number, dy: number): Box => [
 ];
 
 const boxCls =
-  "absolute rounded-[0.2cqw] bg-leaf/10 px-[0.4cqw] font-semibold leading-none text-ink outline-none transition focus:bg-white focus:ring-2 focus:ring-leaf [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-[1.1cqw]";
+  "absolute rounded-[0.2cqw] bg-leaf/10 px-[0.4cqw] font-medium leading-none text-ink outline-none transition focus:bg-white focus:ring-2 focus:ring-leaf [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:size-[1.1cqw]";
 
 function InPlaceField({
   item,
@@ -1070,7 +1071,7 @@ function TapBox({
       aria-label={`${item.label}: ${shown(item, d) || "empty"}`}
       data-box={item.id}
       className={cn(
-        "absolute overflow-hidden whitespace-nowrap rounded-[0.3cqw] bg-leaf/10 px-[0.4cqw] text-left font-semibold text-ink",
+        "absolute overflow-hidden whitespace-nowrap rounded-[0.3cqw] bg-leaf/10 px-[0.4cqw] text-left font-medium text-ink",
         wrong && "bg-destructive/10 ring-1 ring-destructive/70",
       )}
       style={place(boxOf(item))}

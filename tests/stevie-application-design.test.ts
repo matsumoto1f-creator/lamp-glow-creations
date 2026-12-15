@@ -10,6 +10,8 @@ import { CHECKBOXES, TEXT_FIELDS, type Box } from "../src/lib/application-boxes.
 import pdf from "../src/lib/application-pdf.ts" with { type: "text" };
 import details from "../src/lib/application-details.ts" with { type: "text" };
 import paper from "../src/components/application/paper-application.tsx" with { type: "text" };
+// read as text only to prove the file ships; its bytes aren't used
+import medium from "../public/fonts/Inter-Medium.ttf" with { type: "text" };
 
 const W = 612;
 const H = 792;
@@ -67,8 +69,13 @@ Deno.test("the old template's balances tab is not redrawn on his page", () => {
   assert(!pdf.includes("BALANCES_TAB"));
 });
 
-Deno.test("answers print at the size of his sample (9.75pt), on screen just under it", () => {
+Deno.test("answers print in his sample's face and size: Inter Medium, 9.75pt", () => {
   assert(pdf.includes("const VALUE_PT = 9.75;"));
+  assert(pdf.includes('medium: "/fonts/Inter-Medium.ttf",'));
+  assert(pdf.includes("form.updateFieldAppearances(answers);"));
+  assert(pdf.includes("answers = fonts.medium ? await doc.embedFont(fonts.medium) : bold;"));
+  assert(medium.length > 100_000, "Inter-Medium.ttf ships with the other faces");
+  assertEquals((paper.match(/font-medium/g) ?? []).length, 3);
   assert(paper.includes('style={{ fontSize: "1.5cqw" }}'));
 });
 
@@ -82,8 +89,8 @@ Deno.test("his page prints no $, so money answers carry their own", () => {
   ]) {
     assert(details.includes(line), line);
   }
-  // one "$", never two, when the merchant typed one
-  assert(details.includes('const t = s.replace(/\\$/g, "").trim();'));
+  // one "$", never two, when the merchant typed one; a range keeps both of its own
+  assert(details.includes('if (t.includes("$")) return t;'));
 });
 
 Deno.test("the signed-by block fits inside his signature cell", () => {
@@ -96,4 +103,23 @@ Deno.test("the signed-by block fits inside his signature cell", () => {
   const [, t, , b] = TEXT_FIELDS["owner1_signature"]!;
   // the row's rule under the signature line is 4pt below it (712.5 vs 708.7)
   assert(b + 2.8 < 712.5 && t + 0.3 > 693, "bracket stays between the label and the row's rule");
+});
+
+Deno.test("a long answer shrinks to fit its box instead of being cut off, down to 6.5pt", () => {
+  assert(pdf.includes("const MIN_VALUE_PT = 6.5;"));
+  const at = pdf.indexOf("export function valueSize(");
+  const body = pdf.slice(at, pdf.indexOf("\n}\n", at));
+  assert(body.includes("if (wide <= room) return VALUE_PT;"), "a short answer keeps 9.75pt");
+  assert(body.includes("Math.max(MIN_VALUE_PT,"), "never below the floor");
+  assert(pdf.includes("field.setFontSize(valueSize(font, box, value));"));
+  assert(pdf.includes('addText(form, page, name, box, clean(text[name] ?? ""), answers);'));
+});
+
+Deno.test("a drawn signature stays between the cell's label and the row's rule", () => {
+  assert(pdf.includes("const SIGNATURE_RISE = 1;"));
+  assert(pdf.includes("const SIGNATURE_DROP = 3;"));
+  const [, t, , b] = TEXT_FIELDS["owner2_signature"]!;
+  // label "OWNER #2 SIGNATURE" ends at 722.2; the row's rule is at 741.7
+  assert(t - 1 > 722.2 && b + 3 < 741.7);
+  assert(pdf.includes('note: "Printed with each signature on page 1."'));
 });

@@ -10,9 +10,9 @@
 --      the figures were confirmed by a person or every statement reconciled; otherwise it
 --      shows as a check for the rep.
 --   3. Velocity is added once, inactive for auto-send, unless a funder named like Velocity
---      already exists (then nothing is touched).
---   4. A quick-apply industry answer is matched by its full label (Auto repair, not auto). Min and max funding and positions are left
+--      already exists (then nothing is touched). Min and max funding and positions are left
 --      blank until Stevie's call with them.
+--   4. A quick-apply industry answer is matched by its full label (Auto repair, not auto).
 
 alter table public.funders
   add column if not exists max_negative_days integer check (max_negative_days is null or max_negative_days >= 0),

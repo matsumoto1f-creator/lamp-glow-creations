@@ -10,7 +10,7 @@ export const SITE = {
   /** Display format, e.g. "(908) 555-0123". Empty = hidden. */
   phone: "",
   /** Mailing address for the footer, e.g. "123 Main St, Roselle, NJ 07203". Empty = hidden. */
-  address: "",
+  address: "206 E Broad St, Westfield, NJ 07090",
   areaServed: ["United States"],
 } as const;
 

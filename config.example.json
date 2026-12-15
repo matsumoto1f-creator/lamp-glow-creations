@@ -1,0 +1,83 @@
+{
+  "_note": "Copy to config.json. These are Lamp's own settings: set every number with your funders.",
+  "portal_url": "https://getlamp.app/api/engine/push",
+  "store": "data/leads.sqlite",
+  "leads_per_rep": 10,
+
+  "fit": {
+    "_note": "A lead that fails any of these is tier X (not called). Unknown values do not fail: a business with no start date is not marked too new.",
+    "states": [],
+    "min_months_in_business": 6,
+    "min_monthly_revenue": 10000,
+    "excluded_industries": [
+      "adult", "gambling", "casino", "cannabis", "firearm", "weapon",
+      "nonprofit", "non-profit", "church", "government", "school district",
+      "attorney", "law firm", "financial services", "lender", "real estate investment"
+    ]
+  },
+
+  "score": {
+    "_note": "Points for what was seen about a business. One extra point each for: in business twice the minimum, a known monthly revenue, an email.",
+    "signal_points": {
+      "ucc_filing": 3,
+      "new_permit": 2,
+      "license_renewal": 1,
+      "new_registration": 1,
+      "bought_list": 0
+    },
+    "tiers": {"A": 4, "B": 2}
+  },
+
+  "sources": [
+    {
+      "_note": "Example: a UCC filing export saved as CSV. Change the column names to match the file's header row.",
+      "type": "csv",
+      "source": "ucc-export",
+      "signal": "ucc_filing",
+      "path": "data/inbox/ucc-filings.csv",
+      "columns": {
+        "id": "Filing Number",
+        "name": "Debtor Name",
+        "city": "Debtor City",
+        "state": "Debtor State"
+      }
+    },
+    {
+      "_note": "Example: a bought or shared list with phones.",
+      "type": "csv",
+      "source": "list",
+      "signal": "bought_list",
+      "path": "data/inbox/list.csv",
+      "columns": {
+        "name": "Business Name",
+        "phone": "Phone",
+        "email": "Email",
+        "city": "City",
+        "state": "State",
+        "industry": "Industry",
+        "started_on": "Date Established",
+        "monthly_revenue": "Monthly Revenue"
+      }
+    },
+    {
+      "_note": "Example: a city or state open-data permit list. Replace the address with a real /resource/<id>.json dataset and map its columns. Off until filled in.",
+      "type": "open_data",
+      "source": "permits-example",
+      "signal": "new_permit",
+      "off": true,
+      "url": "https://data.example.gov/resource/xxxx-xxxx.json",
+      "date_column": "issued_date",
+      "days_back": 14,
+      "max_rows": 5000,
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "state": "NY",
+      "columns": {
+        "id": "permit_number",
+        "name": "contractor_business_name",
+        "phone": "contractor_phone",
+        "city": "city",
+        "industry": "work_type"
+      }
+    }
+  ]
+}

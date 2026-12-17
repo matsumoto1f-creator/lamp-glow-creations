@@ -20,7 +20,11 @@ Deno.test("every lender starts with auto-send off", () => {
 });
 
 Deno.test("a lender already on the Funders page is never touched", () => {
-  assert(block("Mint Funding").includes("where not exists (select 1 from public.funders where name ilike '%mint%')"));
+  assert(
+    block("Mint Funding").includes(
+      "where not exists (select 1 from public.funders where name ilike '%mint%')",
+    ),
+  );
   assert(block("Cityview Funding").includes("name ilike '%cityview%' or name ilike '%city view%'"));
   assert(block("River Advance").includes("name ilike '%river advance%'"));
 });

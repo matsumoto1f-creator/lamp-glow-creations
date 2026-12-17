@@ -13,7 +13,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Does checking my options hurt my credit?",
-    a: "No. The questions on this site don't touch your credit, and we never ask for your Social Security number up front. If you decide to move forward with a specific funder, they'll tell you what kind of review they run before they run it.",
+    a: "No. The first questions on this site don't touch your credit and don't ask for your Social Security number. The full application does: it asks for each owner's Social Security number and date of birth, and signing it lets Lamp and the funders who review your file check your credit. Nothing goes to a funder until you sign.",
   },
   {
     q: "What does it cost to use Lamp?",

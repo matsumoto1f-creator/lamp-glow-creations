@@ -260,6 +260,22 @@ class Portal(unittest.TestCase):
         # A leads go first in the posted order
         self.assertEqual(lamp.posts[0]["leads"][0]["tier"], "A")
 
+    def test_leads_lamp_already_has_by_phone_are_reported_and_not_resent(self):
+        db = scored_db(2)
+        lamp = FakeLamp([{"slug": "ana", "fresh": 0}])
+        held = {"source": "x", "source_key": "k", "name": "Shop 0", "phone": "2125550100",
+                "matches": "file: Shop 0"}
+        real = lamp
+        def answer(url, method="GET", body=None):
+            out = real(url, method, body)
+            if method == "POST":
+                out = {**out, "matched": [held]}
+            return out
+        out = portal.push(db, CFG, live=True, call=answer, today=TODAY)
+        self.assertEqual(out["matched_by_phone"], [held])
+        # held-back leads are marked too, so tomorrow's run doesn't send them again
+        self.assertEqual(db.execute("select count(*) from businesses where pushed_on is null").fetchone()[0], 0)
+
     def test_payload_has_only_the_fields_lamp_reads(self):
         db = scored_db(1)
         lead = portal.payload(db.execute("select * from businesses").fetchone(), "ana")

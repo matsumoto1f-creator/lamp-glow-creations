@@ -10,13 +10,13 @@ import {
   ENTITY_TYPES,
   fundedAnswer,
   isAdult,
+  requestAmount,
   US_STATES,
   type Balance,
   type Business,
   type Details,
   type Owner,
 } from "@/lib/application-details";
-import { amount } from "@/lib/real-estate";
 
 /** Page size of the template in points; boxes are placed as a share of it. */
 export const PAGE = { w: 612, h: 792 } as const;
@@ -446,7 +446,7 @@ export const PAPER_ITEMS: PaperItem[] = [
     input: "money",
     get: (d) => d.request.amount,
     set: (d, v) => ({ ...d, request: { ...d.request, amount: v } }),
-    ok: (d) => (amount(d.request.amount) ?? 0) > 0,
+    ok: (d) => requestAmount(d.request.amount) !== null,
   }),
   {
     kind: "group",

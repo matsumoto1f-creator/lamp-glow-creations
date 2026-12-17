@@ -2,7 +2,14 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { stamp } from "@/lib/staff";
 import { card } from "@/components/site/layout";
-import { BANKRUPTCY, fmtEin, fmtSsn, maskSsn, missing } from "@/lib/application-details";
+import {
+  BANKRUPTCY,
+  fmtEin,
+  fmtSsn,
+  maskSsn,
+  missing,
+  requestText,
+} from "@/lib/application-details";
 import { RESTRICTED, revealFullApplication, type FullApplication } from "@/lib/full-application";
 import {
   amount,
@@ -211,7 +218,9 @@ export function FileApplication({
         {row(
           "Requested",
           [
-            d.request.amount && `$${d.request.amount.replace(/\$/g, "")}`,
+            requestText(d.request.amount) ||
+              (d.request.amount &&
+                `${d.request.amount} (not a real amount: check with the merchant)`),
             d.request.term && `${d.request.term} months`,
           ]
             .filter(Boolean)

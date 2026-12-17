@@ -34,6 +34,17 @@ config.json and data/ are kept out of git on purpose: they hold Lamp's settings 
 
 To run it every weekday morning, schedule python3 run.py daily --live with cron (Linux), launchd (Mac) or Task Scheduler (Windows), with LAMP_ENGINE_PUSH_SECRET set for that job.
 
+## Stopping it
+
+- **A run that is going now:** press Ctrl+C in the window it is running in. Leads it already handed to Lamp stay marked as handed out. If it stops in the middle of a hand-off, the next run sends that batch again and Lamp updates those leads instead of adding them twice.
+- **The weekday schedule:** take the job out of the scheduler. Nothing runs until you put it back.
+  - Mac (launchd): run launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/NAME.plist (NAME is the job's file), then move that file out of LaunchAgents so it does not start again at the next login.
+  - Linux (cron): run crontab -e and delete the run.py daily --live line, or put # in front of it.
+  - Windows: in Task Scheduler, right-click the task and choose Disable.
+- **Keep it collecting but hand nothing to reps:** change the scheduled job to python3 run.py daily, without --live. It still collects, scores and writes the call sheet, and sends nothing to Lamp.
+- **Stop one source:** take it out of config.json.
+- **Check that it stopped:** python3 run.py status shows how many leads have been handed out. After the next scheduled time that number should not have gone up, and no new engine leads should appear in the portal.
+
 ## Where MCA leads usually come from
 
 - **UCC filings.** A business with a recent UCC-1 has used financing against its assets or receivables, often a merchant cash advance. Each state's Secretary of State keeps them; many offer bulk exports or paid data feeds.

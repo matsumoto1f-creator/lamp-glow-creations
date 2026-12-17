@@ -12,10 +12,10 @@ import {
   fromRow,
   fundedAnswer,
   missing,
+  requestAmount,
   US_STATES,
   type Details,
 } from "@/lib/application-details";
-import { amount } from "@/lib/real-estate";
 import { CHECKBOXES } from "@/lib/application-boxes";
 import {
   applicationPdfBytes,
@@ -389,7 +389,7 @@ export function PaperApplication({
       business_name: clean.business.legal_name,
       phone: clean.business.phone,
       email: owner.email,
-      amount_requested: amount(clean.request.amount),
+      amount_requested: requestAmount(clean.request.amount),
       repName: rep?.name ?? null,
     };
     let res: Response;

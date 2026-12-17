@@ -5,7 +5,14 @@
 // Never import this file from browser code: the route file loads it inside its handlers.
 import { env, json, SERVICE_KEY, service, SUPABASE_URL } from "@/lib/funder-send.server";
 import { sameSecret } from "@/lib/funder-send";
-import { parseEmails, parsePush, perRep } from "@/lib/engine-push";
+import {
+  parseEmails,
+  parsePush,
+  perRep,
+  phoneKey,
+  splitByPhone,
+  type PhoneHit,
+} from "@/lib/engine-push";
 
 const allowed = (request: Request) =>
   sameSecret(request.headers.get("x-engine-push-secret") ?? "", env("ENGINE_PUSH_SECRET"));
@@ -116,14 +123,32 @@ export async function pushLeads(request: Request): Promise<Response> {
   } catch (e) {
     return json(500, { error: (e as Error).message });
   }
-  const { leads, problems } = parsePush(
+  const { leads: parsed, problems } = parsePush(
     body,
     reps.map((r) => r.slug),
   );
+  // Item 7: a lead whose phone is already in the portal is flagged, not added as new. If the
+  // database step isn't run yet the push still goes through and says the check didn't run.
+  const keys = [...new Set(parsed.map((l) => phoneKey(l.phone)).filter((k): k is string => !!k))];
+  let phoneCheck = "ran";
+  let hits: PhoneHit[] = [];
+  if (keys.length) {
+    const { data, error } = await db.rpc("engine_phone_matches" as never, { _keys: keys } as never);
+    if (error) phoneCheck = `not run: ${error.message}`;
+    else hits = (data ?? []) as PhoneHit[];
+  }
+  const { fresh: leads, matched } = splitByPhone(parsed, hits);
   const counts = perRep(leads);
   const dry = (body as { dry_run?: boolean } | null)?.dry_run === true;
   if (dry || leads.length === 0)
-    return json(200, { pushed: 0, would_push: counts, problems, dry_run: dry });
+    return json(200, {
+      pushed: 0,
+      would_push: counts,
+      problems,
+      matched,
+      phone_check: phoneCheck,
+      dry_run: dry,
+    });
 
   let done = 0;
   for (let i = 0; i < leads.length; i += 200) {
@@ -144,5 +169,5 @@ export async function pushLeads(request: Request): Promise<Response> {
       link: "/staff?view=engine",
     }));
   if (notes.length) await db.from("notifications").insert(notes); // a missed note doesn't undo the leads
-  return json(200, { pushed: done, per_rep: counts, problems });
+  return json(200, { pushed: done, per_rep: counts, problems, matched, phone_check: phoneCheck });
 }

@@ -23,10 +23,11 @@ const STEPS = [
     detail: "No credit pull and no Social Security number at this step.",
   },
   {
-    title: "Create your account and upload",
+    title: "Sign the application and upload",
     time: "About ten minutes",
-    body: `Sign in with ${GOOGLE_SIGN_IN ? "Google or an emailed link" : "an emailed link"}, no password. Then upload your last three months of business bank statements and a photo of your driver's license.`,
-    detail: "Your files are private to you and the Lamp team.",
+    body: `Sign in with ${GOOGLE_SIGN_IN ? "Google or an emailed link" : "an emailed link"}, no password. Fill in and sign the one-page application, which asks for each owner's Social Security number and date of birth, then upload your last three months of business bank statements and a photo of your driver's license.`,
+    detail:
+      "Signing lets Lamp and the funders who review your file check your credit. Your files go only to the Lamp team and the funders we send your file to.",
   },
   {
     title: "We shop your file",

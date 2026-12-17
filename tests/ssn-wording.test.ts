@@ -31,6 +31,8 @@ Deno.test("the FAQ says the full application asks for the SSN and allows a credi
 });
 
 Deno.test("How it works shows the signed application and who sees the file", () => {
+  assert(!how.includes("no Social Security number at this step"));
+  assert(how.includes("The application in step 2 asks for your Social Security number."));
   assert(how.includes('title: "Sign the application and upload"'));
   assert(how.includes("which asks for each owner's Social Security number and date of birth"));
   assert(!how.includes("Your files are private to you and the Lamp team."));

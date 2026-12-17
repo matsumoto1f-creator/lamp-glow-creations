@@ -150,3 +150,70 @@ export function perRep(leads: LeadUpload[]): Record<string, number> {
     {},
   );
 }
+
+/** A phone number reduced to its last ten digits, or null when it has fewer than ten. */
+export function phoneKey(phone: string | null | undefined): string | null {
+  const d = (phone ?? "").replace(/\D/g, "");
+  return d.length >= 10 ? d.slice(-10) : null;
+}
+
+/** A phone already in the portal, from engine_phone_matches(). */
+export type PhoneHit = {
+  phone_key: string;
+  kind: "engine lead" | "website lead" | "file";
+  label: string | null;
+  source: string | null;
+  source_key: string | null;
+};
+
+/** A pushed lead held back because its phone is already in the portal. */
+export type PhoneMatch = {
+  source: string;
+  source_key: string;
+  name: string | null;
+  phone: string;
+  matches: string;
+};
+
+/**
+ * Item 7 (Stevie, 2026-12-17): each pushed lead is checked against the phone numbers already in
+ * the portal, and a match is flagged, not added as new. A lead that is the same engine lead (same
+ * source and key) is not a match: the push only reassigns it, as before. Two leads in one push
+ * with the same phone: the first goes in, the second is flagged.
+ */
+export function splitByPhone(
+  leads: LeadUpload[],
+  hits: PhoneHit[],
+): { fresh: LeadUpload[]; matched: PhoneMatch[] } {
+  const byKey = new Map<string, PhoneHit[]>();
+  for (const h of hits) byKey.set(h.phone_key, [...(byKey.get(h.phone_key) ?? []), h]);
+  const taken = new Map<string, string>();
+  const fresh: LeadUpload[] = [];
+  const matched: PhoneMatch[] = [];
+  for (const l of leads) {
+    const k = phoneKey(l.phone);
+    if (!k) {
+      fresh.push(l);
+      continue;
+    }
+    const other = (byKey.get(k) ?? []).find(
+      (h) => !(h.kind === "engine lead" && h.source === l.source && h.source_key === l.source_key),
+    );
+    const earlier = taken.get(k);
+    if (other || earlier) {
+      matched.push({
+        source: l.source,
+        source_key: l.source_key,
+        name: l.name,
+        phone: l.phone ?? "",
+        matches: other
+          ? `${other.kind}${other.label ? `: ${other.label}` : ""}`
+          : `engine lead in this push: ${earlier}`,
+      });
+      continue;
+    }
+    taken.set(k, l.name ?? l.source_key);
+    fresh.push(l);
+  }
+  return { fresh, matched };
+}

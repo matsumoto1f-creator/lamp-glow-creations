@@ -27,6 +27,7 @@ import {
   fromRow,
   FUNDING_GAPS,
   missing,
+  requestAmount,
   signatureMatches,
   withQuickAnswers,
   type Details,
@@ -500,7 +501,7 @@ export function LinkApplication({
       business_name: clean.business.legal_name,
       phone: clean.business.phone,
       email: owner.email,
-      amount_requested: amount(clean.request.amount),
+      amount_requested: requestAmount(clean.request.amount),
       repName: rep?.name ?? null,
     };
     let res: Response;

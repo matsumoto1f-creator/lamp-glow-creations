@@ -11,6 +11,9 @@ import {
   realEstateFromRow,
   type RealEstate,
 } from "@/lib/real-estate";
+import { requestAmount, requestText } from "@/lib/request-amount";
+
+export { requestAmount, requestText };
 
 export type Business = {
   legal_name: string;
@@ -445,7 +448,10 @@ export function missing(d: Details, { propertyDetails = true } = {}): string[] {
   if (b.premises === "rent") need(!!b.rent.trim(), "monthly rent");
   need(!!b.liens, "whether there are liens or judgments");
   need(!!b.bankruptcy, "whether the business or an owner has filed for bankruptcy");
-  need((amount(d.request.amount) ?? 0) > 0, "amount requested");
+  need(
+    requestAmount(d.request.amount) !== null,
+    "amount requested (between $5,000 and $10,000,000)",
+  );
   need(!!d.request.term, "preferred term");
   need(d.request.uses.length > 0, "what the funding is for");
   const funded = fundedAnswer(d);
@@ -614,7 +620,7 @@ export function detailsToPdf(d: Details, signed: PdfSignature): PdfFill {
     business_bank: b.bank,
     monthly_deposit_count: b.deposit_count,
     monthly_rent: b.premises === "rent" ? b.rent.replace(/\$/g, "") : "",
-    amount_requested: d.request.amount,
+    amount_requested: requestText(d.request.amount),
     lamp_rep: "",
   };
   d.owners.slice(0, 2).forEach((o, i) => {

@@ -95,7 +95,7 @@ export function Money({
         inputMode="decimal"
         value={value}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ""))}
+        onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, "").replace(/^0+(?=\d)/, ""))}
       />
     </div>
   );

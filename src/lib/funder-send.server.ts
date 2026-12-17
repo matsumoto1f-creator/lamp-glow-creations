@@ -11,6 +11,7 @@
 // Never import this file from browser code: the route files load it inside their handlers.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { strictWork, workVerdict } from "@/lib/team-lead";
+import { requestAmount } from "@/lib/request-amount";
 import {
   type Attachment,
   b64url,
@@ -421,7 +422,7 @@ async function buildPackage(
     industry: b.industry || "",
     startDate: b.start_date || "",
     monthlyDeposits: num(b.monthly_revenue),
-    requested: num(req.amount) ?? a.amount_requested,
+    requested: requestAmount(req.amount) ?? requestAmount(String(a.amount_requested ?? "")),
     openPositions: d
       ? balances.filter((x) => (num(x.current) ?? 0) > 0 || (num(x.payment) ?? 0) > 0).length
       : null,

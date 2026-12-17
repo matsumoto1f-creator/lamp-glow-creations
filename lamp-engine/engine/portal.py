@@ -112,13 +112,14 @@ def push(db, cfg, live=False, call=call, today=None):
            order by case tier when 'A' then 0 when 'B' then 1 else 2 end, first_found, id"""
     ).fetchall()
     pairs = assign(rows, reps(url, call), int(cfg.get("leads_per_rep", 10)))
-    sent, problems = 0, []
+    sent, problems, matched = 0, [], []
     for start in range(0, len(pairs), MAX_PER_CALL):
         chunk = pairs[start:start + MAX_PER_CALL]
         body = {"leads": [payload(r, s) for r, s in chunk], "dry_run": not live}
         answer = call(url, "POST", body)
         chunk_problems = answer.get("problems", [])
         problems.extend(chunk_problems)
+        matched.extend(answer.get("matched") or [])  # already in Lamp by phone: held back, not added
         if live:
             if "error" in answer:
                 raise PortalError(f"getlamp.app stopped part way: {answer['error']}")
@@ -132,4 +133,5 @@ def push(db, cfg, live=False, call=call, today=None):
             sent += int(answer.get("pushed", 0))
         else:
             sent += sum((answer.get("would_push") or {}).values())
-    return {"live": live, "leads": sent, "assigned": len(pairs), "problems": problems}
+    return {"live": live, "leads": sent, "assigned": len(pairs), "problems": problems,
+            "matched_by_phone": matched}

@@ -40,6 +40,17 @@ export function postalAddress(line: string): PostalAddress {
   };
 }
 
+/** The kinds of funding Lamp helps businesses get (Stevie's five, plus the two on Funding options). */
+export const FUNDING_SERVICES = [
+  "Working capital",
+  "SBA financing",
+  "Line of credit",
+  "Term financing",
+  "Business credit cards",
+  "Equipment financing",
+  "Invoice factoring",
+] as const;
+
 export function orgJsonLd(site: SiteFacts) {
   return {
     "@context": "https://schema.org",
@@ -55,5 +66,14 @@ export function orgJsonLd(site: SiteFacts) {
     description:
       "Small-business working capital brokerage. Lamp shops a merchant's file to third-party funders and lays the offers out side by side in plain English.",
     areaServed: site.areaServed.map((name) => ({ "@type": "Country", name })),
+    // what Lamp helps businesses get (the home page's five), as services it brokers
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Business funding",
+      itemListElement: FUNDING_SERVICES.map((name) => ({
+        "@type": "Offer",
+        itemOffered: { "@type": "Service", name, serviceType: "Business funding" },
+      })),
+    },
   };
 }

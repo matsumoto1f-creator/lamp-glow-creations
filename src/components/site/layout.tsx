@@ -53,11 +53,12 @@ export function Wordmark({ size = "lg" }: { size?: "lg" | "sm" }) {
 }
 
 const NAV = [
-  { label: "How it works", to: "/how-it-works" },
-  { label: "Offer Check", to: "/offer-check" },
+  { label: "Offer Check", to: "/check" },
   { label: "Funding options", to: "/funding-options" },
+  { label: "How it works", to: "/how-it-works" },
   { label: "FAQ", to: "/faq" },
   { label: "About", to: "/about" },
+  { label: "Partners", to: "/partners" },
 ] as const;
 
 export function SiteHeader({
@@ -131,7 +132,7 @@ export function SiteHeader({
           {user && <SignOut />}
           {!minimal && (
             <Link
-              to="/application"
+              to="/check"
               onClick={() => conversion("apply_click", { from: "header" })}
               className={cn(btnPrimary, "px-3.5 py-2 text-sm sm:px-5 sm:py-2.5 sm:text-base")}
             >
@@ -185,7 +186,7 @@ export function SiteHeader({
             {user ? "My account" : "Sign in"}
           </Link>
           <Link
-            to="/application"
+            to="/check"
             onClick={() => setOpen(false)}
             className={cn(btnPrimary, "mt-5 w-full")}
           >
@@ -274,7 +275,7 @@ export function SiteFooter() {
         <FooterCol
           title="Get funded"
           links={[
-            { label: "Check my options", to: "/application" },
+            { label: "Check my options", to: "/check" },
             { label: "How it works", to: "/how-it-works" },
             { label: "Check an offer you have", to: "/offer-check" },
             { label: "Funding options", to: "/funding-options" },
@@ -285,7 +286,7 @@ export function SiteFooter() {
           links={[
             { label: "About", to: "/about" },
             { label: "FAQ", to: "/faq" },
-            { label: "For funders & ISOs", to: "/", hash: "for-funders" },
+            { label: "Partners: funders, investors, careers", to: "/partners" },
           ]}
         />
         <FooterCol

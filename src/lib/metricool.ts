@@ -11,9 +11,11 @@
 export const MARKETING_PATHS = [
   "/",
   "/about",
+  "/check",
   "/faq",
   "/funding-options",
   "/how-it-works",
+  "/partners",
   "/privacy",
   "/terms",
 ] as const;

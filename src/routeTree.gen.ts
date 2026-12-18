@@ -13,12 +13,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as ApplyRouteImport } from './routes/apply'
+import { Route as CheckRouteImport } from './routes/check'
 import { Route as DiscordLinkRouteImport } from './routes/discord-link'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FundingOptionsRouteImport } from './routes/funding-options'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OfferCheckRouteImport } from './routes/offer-check'
+import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -94,6 +96,11 @@ const ApplyRoute = ApplyRouteImport.update({
   path: '/apply',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckRoute = CheckRouteImport.update({
+  id: '/check',
+  path: '/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DiscordLinkRoute = DiscordLinkRouteImport.update({
   id: '/discord-link',
   path: '/discord-link',
@@ -122,6 +129,11 @@ const LoginRoute = LoginRouteImport.update({
 const OfferCheckRoute = OfferCheckRouteImport.update({
   id: '/offer-check',
   path: '/offer-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnersRoute = PartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -401,12 +413,14 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/apply': typeof ApplyRoute
+  '/check': typeof CheckRoute
   '/discord-link': typeof DiscordLinkRoute
   '/faq': typeof FaqRoute
   '/funding-options': typeof FundingOptionsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/offer-check': typeof OfferCheckRoute
+  '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/staff': typeof StaffRoute
   '/terms': typeof TermsRoute
@@ -467,12 +481,14 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/apply': typeof ApplyRoute
+  '/check': typeof CheckRoute
   '/discord-link': typeof DiscordLinkRoute
   '/faq': typeof FaqRoute
   '/funding-options': typeof FundingOptionsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/offer-check': typeof OfferCheckRoute
+  '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/staff': typeof StaffRoute
   '/terms': typeof TermsRoute
@@ -534,12 +550,14 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/apply': typeof ApplyRoute
+  '/check': typeof CheckRoute
   '/discord-link': typeof DiscordLinkRoute
   '/faq': typeof FaqRoute
   '/funding-options': typeof FundingOptionsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/offer-check': typeof OfferCheckRoute
+  '/partners': typeof PartnersRoute
   '/privacy': typeof PrivacyRoute
   '/staff': typeof StaffRoute
   '/terms': typeof TermsRoute
@@ -602,12 +620,14 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/apply'
+    | '/check'
     | '/discord-link'
     | '/faq'
     | '/funding-options'
     | '/how-it-works'
     | '/login'
     | '/offer-check'
+    | '/partners'
     | '/privacy'
     | '/staff'
     | '/terms'
@@ -668,12 +688,14 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/apply'
+    | '/check'
     | '/discord-link'
     | '/faq'
     | '/funding-options'
     | '/how-it-works'
     | '/login'
     | '/offer-check'
+    | '/partners'
     | '/privacy'
     | '/staff'
     | '/terms'
@@ -734,12 +756,14 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/apply'
+    | '/check'
     | '/discord-link'
     | '/faq'
     | '/funding-options'
     | '/how-it-works'
     | '/login'
     | '/offer-check'
+    | '/partners'
     | '/privacy'
     | '/staff'
     | '/terms'
@@ -801,12 +825,14 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
   ApplyRoute: typeof ApplyRoute
+  CheckRoute: typeof CheckRoute
   DiscordLinkRoute: typeof DiscordLinkRoute
   FaqRoute: typeof FaqRoute
   FundingOptionsRoute: typeof FundingOptionsRoute
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
   OfferCheckRoute: typeof OfferCheckRoute
+  PartnersRoute: typeof PartnersRoute
   PrivacyRoute: typeof PrivacyRoute
   StaffRoute: typeof StaffRoute
   TermsRoute: typeof TermsRoute
@@ -888,6 +914,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApplyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/check': {
+      id: '/check'
+      path: '/check'
+      fullPath: '/check'
+      preLoaderRoute: typeof CheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/discord-link': {
       id: '/discord-link'
       path: '/discord-link'
@@ -928,6 +961,13 @@ declare module '@tanstack/react-router' {
       path: '/offer-check'
       fullPath: '/offer-check'
       preLoaderRoute: typeof OfferCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partners': {
+      id: '/partners'
+      path: '/partners'
+      fullPath: '/partners'
+      preLoaderRoute: typeof PartnersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1345,12 +1385,14 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
   ApplyRoute: ApplyRoute,
+  CheckRoute: CheckRoute,
   DiscordLinkRoute: DiscordLinkRoute,
   FaqRoute: FaqRoute,
   FundingOptionsRoute: FundingOptionsRoute,
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,
   OfferCheckRoute: OfferCheckRoute,
+  PartnersRoute: PartnersRoute,
   PrivacyRoute: PrivacyRoute,
   StaffRoute: StaffRoute,
   TermsRoute: TermsRoute,

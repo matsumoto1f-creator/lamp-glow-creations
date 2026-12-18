@@ -16,6 +16,14 @@ export const FAQS: { q: string; a: string }[] = [
     a: "Working capital, SBA financing, lines of credit, term financing, equipment financing, invoice factoring and business credit cards. One application covers all of them, and we show you which ones fit your business.",
   },
   {
+    q: "How much funding can my business get?",
+    a: "It depends mostly on your monthly bank deposits, how long you've been in business and the kind of funding. Offer Check gives you an estimated range in about a minute. Real offers come from funders after they review your last three months of business bank statements.",
+  },
+  {
+    q: "What's the difference between a line of credit and term financing?",
+    a: "A line of credit gives you a limit you draw from when you need it, and you pay only on what you've drawn. Term financing is one amount up front, repaid in fixed weekly or monthly payments over a set term, usually one to five years.",
+  },
+  {
     q: "Does checking my options hurt my credit?",
     a: "No. The first questions on this site don't touch your credit and don't ask for your Social Security number. The full application does: it asks for each owner's Social Security number and date of birth, and signing it lets Lamp and the funders who review your file check your credit. Nothing goes to a funder until you sign.",
   },

@@ -12,11 +12,38 @@ import { cn } from "@/lib/utils";
 /** OPEN's "jade" gas: the one green in its set. */
 const JADE: [number, number, number] = [0.02, 0.36, 0.12];
 
-export function NeonSign({ text, className }: { text: string; className?: string }) {
+/** A photo of the lit sign, taken from the engine itself, shown wherever the engine is not running. */
+export type NeonPoster = { wide: string; tall: string };
+
+export function NeonSign({
+  text,
+  className,
+  insetTop = 0,
+  insetBottom = 0,
+  poster,
+  switchClassName,
+}: {
+  text: string;
+  className?: string;
+  /** Pixels at the top and bottom of the panel that the lettering keeps clear of (page text). */
+  insetTop?: number;
+  insetBottom?: number;
+  poster?: NeonPoster;
+  switchClassName?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<"plain" | "gl">("plain");
   const [lit, setLit] = useState(true);
-  const engineRef = useRef<{ setLit(on: boolean): void; tug(): void } | null>(null);
+  const engineRef = useRef<{
+    setLit(on: boolean): void;
+    tug(): void;
+    setInsets(top: number, bottom: number): void;
+  } | null>(null);
+  const insetsRef = useRef({ top: insetTop, bottom: insetBottom });
+  insetsRef.current = { top: insetTop, bottom: insetBottom };
+  useEffect(() => {
+    engineRef.current?.setInsets(insetTop, insetBottom);
+  }, [insetTop, insetBottom]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -53,6 +80,7 @@ export function NeonSign({ text, className }: { text: string; className?: string
           },
         });
         engine.setGas(JADE, true);
+        engine.setInsets(insetsRef.current.top, insetsRef.current.bottom);
         await engine.setName(text);
         if (cancelled) {
           engine.dispose();
@@ -103,9 +131,24 @@ export function NeonSign({ text, className }: { text: string; className?: string
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className={cn("absolute inset-0 size-full touch-none", mode === "gl" ? "" : "invisible")}
+        className={cn("absolute inset-0 size-full touch-pan-y", mode === "gl" ? "" : "invisible")}
       />
-      {mode === "plain" && (
+      {mode === "plain" && poster && (
+        <picture aria-hidden="true" className="absolute inset-0">
+          <source media="(max-aspect-ratio: 1/1)" srcSet={poster.tall} />
+          <img
+            src={poster.wide}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+            className={cn(
+              "lamp-strike size-full object-cover transition-[filter] duration-500",
+              lit ? "" : "brightness-[0.32] saturate-50",
+            )}
+          />
+        </picture>
+      )}
+      {mode === "plain" && !poster && (
         <div
           aria-hidden="true"
           className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_45%,rgb(53_242_143/0.16),transparent_62%)]"
@@ -139,7 +182,10 @@ export function NeonSign({ text, className }: { text: string; className?: string
           else setLit((v) => !v);
         }}
         aria-pressed={lit}
-        className="absolute bottom-4 right-4 min-h-11 rounded-full bg-black/45 px-4 font-mono text-[0.7rem] font-medium uppercase tracking-[0.13em] text-paper ring-1 ring-white/20 backdrop-blur-sm transition hover:ring-leaf"
+        className={cn(
+          "absolute bottom-4 right-4 z-10 min-h-11 rounded-full bg-black/45 px-4 font-mono text-[0.7rem] font-medium uppercase tracking-[0.13em] text-paper ring-1 ring-white/20 backdrop-blur-sm transition hover:ring-leaf",
+          switchClassName,
+        )}
       >
         {lit ? "Switch off" : "Switch on"}
       </button>

@@ -868,6 +868,38 @@ function markStarted(rep: string) {
 
 const quickKey = (rep: string) => `lamp.application.quick.rep.${rep}`;
 
+/**
+ * Offer Check (/check) asks the same quick questions and saves the lead through the same contact
+ * screen, then hands over to the website's application. This leaves this browser exactly where
+ * the application's own contact screen would: answers kept, contact done, name and number filled
+ * in, so /application opens on the long form instead of asking again.
+ */
+export function seedWebsiteStart(
+  quick: Partial<Record<ChoiceKey, string>>,
+  c: { first: string; last: string; business: string; phone: string; email: string },
+) {
+  const store = "website";
+  saveQuick(store, quick);
+  markStarted(store);
+  const y = withQuickAnswers(emptyDetails(), { ...quick, businessName: c.business });
+  saveDraft(
+    draftKey(null, store),
+    {
+      ...y,
+      business: {
+        ...y.business,
+        phone: y.business.phone || c.phone,
+        email: y.business.email || c.email,
+      },
+      owners: [
+        { ...y.owners[0]!, first: c.first, last: c.last, mobile: c.phone, email: c.email },
+        ...y.owners.slice(1),
+      ],
+    },
+    0,
+  );
+}
+
 function loadQuick(rep: string): Partial<Record<ChoiceKey, string>> {
   try {
     if (typeof window === "undefined") return {};
@@ -958,14 +990,20 @@ function QuickQuestions({
  * this rep, who is emailed) so a person who stops halfway can still be called. No account here;
  * that comes after signing.
  */
-function ContactGate({
+export function ContactGate({
   repSlug,
   store,
   repFirst,
   quick,
   onBack,
   onDone,
+  copy,
+  utm: utmExtra,
 }: {
+  /** Offer Check's own words for the same screen; the application's are the default. */
+  copy?: { kicker: string; title: string; intro: string; submit: string };
+  /** Tags added to the address's utm_ ones (Offer Check marks its leads utm_content offer-check). */
+  utm?: Record<string, string>;
   /** The rep the lead goes to; "" for the website (no rep). */
   repSlug: string;
   /** This browser's key for the progress token. */
@@ -1004,7 +1042,10 @@ function ContactGate({
     setBusy(true);
     setError("");
     const params = new URL(window.location.href).searchParams;
-    const utm = Object.fromEntries([...params].filter(([k]) => k.startsWith("utm_")));
+    const utm = {
+      ...(utmExtra ?? {}),
+      ...Object.fromEntries([...params].filter(([k]) => k.startsWith("utm_"))),
+    };
     const body = {
       rep: repSlug,
       first_name: first,
@@ -1054,14 +1095,14 @@ function ContactGate({
           <ArrowLeft className="size-3.5" /> Back
         </button>
         <p className="font-mono text-[0.7rem] font-medium uppercase tracking-[0.16em] text-leaf">
-          Before you start
+          {copy?.kicker ?? "Before you start"}
         </p>
         <h2 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          Let's start with you
+          {copy?.title ?? "Let's start with you"}
         </h2>
         <p className="mt-2 leading-relaxed text-smoke">
-          Your name, business and number, so {repFirst} can help if you get stuck. The rest takes
-          about 10 minutes, and it saves as you go.
+          {copy?.intro ??
+            `Your name, business and number, so ${repFirst} can help if you get stuck. The rest takes about 10 minutes, and it saves as you go.`}
         </p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <F label="First name">
@@ -1103,7 +1144,7 @@ function ContactGate({
           className={cn(btnPrimary, "mt-6 w-full py-4 text-base")}
         >
           {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-          Start my application
+          {copy?.submit ?? "Start my application"}
           <ArrowRight className="size-4" aria-hidden="true" />
         </button>
       </fieldset>

@@ -31,6 +31,9 @@ import today from "../src/components/staff/today.tsx" with { type: "text" };
 import errorPage from "../src/lib/error-page.ts" with { type: "text" };
 import root from "../src/routes/__root.tsx" with { type: "text" };
 import about from "../src/routes/about.tsx" with { type: "text" };
+import checkRoute from "../src/routes/check.tsx" with { type: "text" };
+import partnersRoute from "../src/routes/partners.tsx" with { type: "text" };
+import fundingOptionsRoute from "../src/routes/funding-options.tsx" with { type: "text" };
 import account from "../src/routes/account.tsx" with { type: "text" };
 import applicationIndex from "../src/routes/application.index.tsx" with { type: "text" };
 import applyRoute from "../src/routes/apply.tsx" with { type: "text" };
@@ -66,6 +69,9 @@ const LINKING: Record<string, string> = {
   "lib/error-page.ts": errorPage,
   "routes/__root.tsx": root,
   "routes/about.tsx": about,
+  "routes/check.tsx": checkRoute,
+  "routes/partners.tsx": partnersRoute,
+  "routes/funding-options.tsx": fundingOptionsRoute,
   "routes/account.tsx": account,
   "routes/apply.tsx": applyRoute,
   "routes/apply_.$rep.tsx": applyRepRoute,
@@ -181,8 +187,10 @@ Deno.test("the files this PR switched link to /application", () => {
   assert(/to="\/application"[\s\S]{0,200}Check my options/.test(root), "404 page CTA");
   assertEquals(applyLinks(root), []);
   assertEquals(applyLinks(layout), []);
-  // header, mobile menu, and footer column
-  assertEquals((layout.match(/to[=:]\s*"\/application"/g) ?? []).length, 3);
+  // Since the 12-18 rebuild the header, mobile menu and footer "Check my options" open Offer Check
+  // (/check), which saves the lead and hands over to /application with the answers carried.
+  assertEquals((layout.match(/to[=:]\s*"\/application"/g) ?? []).length, 0);
+  assertEquals((layout.match(/to[=:]\s*"\/check"/g) ?? []).length, 4);
 });
 
 Deno.test("/apply and /apply/<rep> still send old links on to /application", () => {

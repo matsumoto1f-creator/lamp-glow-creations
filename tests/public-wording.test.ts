@@ -23,6 +23,8 @@ import router from "../src/router.tsx" with { type: "text" };
 import fundingOptions from "../src/routes/funding-options.tsx" with { type: "text" };
 import neonSign from "../src/components/site/neon-sign.tsx" with { type: "text" };
 import homeCopy from "../src/content/home.ts" with { type: "text" };
+import checkPage from "../src/routes/check.tsx" with { type: "text" };
+import partnersPage from "../src/routes/partners.tsx" with { type: "text" };
 import layout from "../src/components/site/layout.tsx" with { type: "text" };
 import faqList from "../src/components/site/faq.tsx" with { type: "text" };
 import auth from "../src/components/site/auth.tsx" with { type: "text" };
@@ -54,6 +56,8 @@ const PUBLIC: Record<string, string> = {
   "src/routes/funding-options.tsx": fundingOptions,
   "src/components/site/neon-sign.tsx": neonSign,
   "src/content/home.ts": homeCopy,
+  "src/routes/check.tsx": checkPage,
+  "src/routes/partners.tsx": partnersPage,
   "src/components/site/layout.tsx": layout,
   "src/components/site/faq.tsx": faqList,
   "src/components/site/auth.tsx": auth,

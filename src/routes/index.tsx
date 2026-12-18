@@ -769,7 +769,7 @@ function FundedShowcase() {
         accent="real growth."
         body={
           TRACK_RECORD
-            ? `Our team has helped businesses raise over ${TRACK_RECORD}. A few of the kinds of businesses Lamp has funded:`
+            ? `Our team has helped businesses raise over ${TRACK_RECORD}. Below, a few of the kinds of businesses Lamp itself has funded. Names are kept private.`
             : "A few of the kinds of businesses Lamp has funded. Names are kept private."
         }
       />

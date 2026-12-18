@@ -4,11 +4,12 @@
  */
 
 /**
- * The track-record line on the home page. Off (null) until it has a sourced figure:
- * the funded files on record carry no amounts yet. When it is set, it shows as
- * "Our team has helped businesses raise over {TRACK_RECORD}."
+ * The track-record line on the home page: "Our team has helped businesses raise over
+ * {TRACK_RECORD}." Asad's figure (2026-12-18): the combined career total of Asad and Stevie,
+ * not Lamp's own funded files (those carry no amounts). Keep the records that back it on file.
+ * Set to null to hide the line.
  */
-export const TRACK_RECORD: string | null = null;
+export const TRACK_RECORD: string | null = "$1.7 billion";
 
 export const MOTTO = "One application, everything funding.";
 

@@ -10,7 +10,9 @@ import {
   isEmailKind,
   kindLinks,
   LINK_TTL_DAYS,
+  LAMP_PHONE,
   linkDays,
+  plainCaps,
 } from "../src/lib/application-links.ts";
 import server from "../src/lib/application-links.server.ts" with { type: "text" };
 import panel from "../src/components/staff/send-applications.tsx" with { type: "text" };
@@ -38,7 +40,13 @@ Deno.test("every kind: never 'loan', always the personal link, the opt-out and t
     assert(m.html.includes(URL_), `${kind}: html lacks the personal link`);
     assert(m.text.includes('Reply "stop"'), `${kind}: no opt-out`);
     assert(m.text.includes("206 E Broad St"), `${kind}: no postal address`);
-    assert(m.text.startsWith("Hi Dana,"));
+    // the application email opens on its headline (Stevie's 12-17 standard); the others on "Hi"
+    assert(
+      kind === "apply"
+        ? m.text.startsWith("Dana, your application is ready to sign.")
+        : m.text.startsWith("Hi Dana,"),
+      kind,
+    );
     assert(m.subject.length <= 80);
     // a picker label and a hint for every kind
     assert(EMAIL_KIND_LABEL[kind].label && EMAIL_KIND_LABEL[kind].when);
@@ -91,9 +99,10 @@ Deno.test("the words match the call: 'later' never says 'as we discussed'", () =
   assertEquals(apply.subject, "Your Lamp application for Vella Interiors, Inc.");
   assert(
     apply.text.includes(
-      "Here's your funding application for Vella Interiors, Inc., as we discussed.",
+      "Good talking with you today. Here is the application for Vella Interiors, Inc., so I can get you options.",
     ),
   );
+  assert(!apply.text.includes("as we discussed"), "Stevie: 'as we discussed' says nothing");
 });
 
 Deno.test("'thanks' is a thank-you that says what Lamp is and asks for nothing", () => {
@@ -185,16 +194,21 @@ Deno.test(
       const shown = m.html.replace(/<[^>]+>/g, " ");
       assert(!/https?:\/\//.test(shown), `${kind}: an address is typed out in the email`);
       assert(!shown.includes("paste this"), `${kind}: still asks to paste an address`);
-      // the site is the one word "Website" under the rep's name; the button has a worded fallback
+      // the site is one linked word: "Website" under the rep's name, or getlamp.app in the
+      // application email's footer (Stevie's example); the button has a worded fallback
       assert(
-        m.html.includes(
-          'Lamp · <a href="https://getlamp.app" style="color:#2f6f43;font-weight:700">Website</a>',
-        ),
-        `${kind}: no Website word`,
+        kind === "apply"
+          ? m.html.includes(
+              '<a href="https://getlamp.app" style="color:#4a5850;text-decoration:underline;">getlamp.app</a>',
+            )
+          : m.html.includes(
+              'Lamp · <a href="https://getlamp.app" style="color:#2f6f43;font-weight:700">Website</a>',
+            ),
+        `${kind}: no website word`,
       );
       assert(m.html.includes(">Open it here</a>"), `${kind}: no worded fallback for the button`);
       // plain text has no other way to carry a link, so it keeps them
-      assert(m.text.includes("Lamp · getlamp.app") && m.text.includes(URL_));
+      assert(m.text.includes("getlamp.app") && m.text.includes(URL_));
     }
   },
 );
@@ -282,4 +296,71 @@ Deno.test("the email carries the copy as a Cc header, and refuses a broken addre
     threw = true;
   }
   assert(threw, "a header break in the copy is refused");
+});
+
+// Stevie, 2026-12-17: the application email rebuilt to lamp-application-email-example.html
+Deno.test("application email: the amount shows only when it is a real request", () => {
+  const withAmt = inviteEmail({ ...base, amount: "50000" });
+  assert(withAmt.html.includes("Amount discussed") && withAmt.html.includes("$50,000"));
+  assert(withAmt.text.includes("options on the $50,000 we talked about."));
+  assert(withAmt.text.includes("Amount discussed: $50,000"));
+  for (const amount of [undefined, null, "", "1", "15", "abc"]) {
+    const m = inviteEmail({ ...base, amount });
+    assert(!m.html.includes("Amount discussed"), `amount box for ${String(amount)}`);
+    assert(!m.text.includes("we talked about"), `amount words for ${String(amount)}`);
+    assert(!/\$\s*(?:\D|$)/.test(m.text), "no blank dollar amount");
+  }
+});
+
+Deno.test("application email: names in normal capitals, everywhere they show", () => {
+  const m = inviteEmail({
+    ...base,
+    firstName: "CHARLESTON",
+    businessName: "THE PETCLUB MIRAMAR LLC",
+  });
+  assertEquals(m.subject, "Your Lamp application for The Petclub Miramar LLC");
+  assert(m.text.startsWith("Charleston, your application is ready to sign."));
+  assert(!m.html.includes("PETCLUB") && !m.text.includes("PETCLUB"));
+  assertEquals(plainCaps("O'NEIL & SONS PLUMBING, INC."), "O'Neil & Sons Plumbing, Inc.");
+  assertEquals(plainCaps("McDonald's of NJ"), "McDonald's of NJ");
+  assertEquals(plainCaps("A1 AUTO 24/7 LLC"), "A1 Auto 24/7 LLC");
+});
+
+Deno.test("application email: full signature, and Lamp's line when the rep has no number", () => {
+  const full = inviteEmail({
+    ...base,
+    repPhone: "(201) 555-0142",
+    repTitle: "Funding Advisor",
+    repEmail: "Zeus@getlamp.app",
+  });
+  assert(
+    full.text.includes(
+      "Zeus Sample\r\nFunding Advisor, Lamp Capital Group\r\n201-555-0142 · zeus@getlamp.app",
+    ),
+  );
+  assert(full.text.includes("Call or text me"));
+  const bare = inviteEmail(base);
+  assert(
+    bare.text.includes(`Zeus Sample\r\nLamp Capital Group\r\n${LAMP_PHONE} · partners@getlamp.app`),
+  );
+  assert(bare.text.includes("Call us, or just reply"), "never 'call or text me' at Lamp's line");
+  assert(!bare.text.includes("undefined") && !bare.html.includes("undefined"));
+});
+
+Deno.test(
+  "application email: a resend doesn't claim we just talked; a note replaces the opening",
+  () => {
+    assert(!inviteEmail({ ...base, resend: true }).text.includes("Good talking with you today"));
+    const filled = inviteEmail({ ...base, filled: true });
+    assert(filled.text.includes("we filled in together on the phone"));
+    assert(filled.html.includes("Check and sign &rarr;"));
+    assert(filled.text.includes("only to Lamp and the funders we match you with"));
+  },
+);
+
+Deno.test("application email: tables and inline styles, HTML in a name escaped", () => {
+  const m = inviteEmail({ ...base, businessName: "<b>Evil</b> & Co" });
+  assert(!m.html.includes("<b>Evil</b>") && m.html.includes("&lt;b&gt;Evil&lt;/b&gt;"));
+  assert(!/<(div|section)[^>]*class=/.test(m.html.replace(/<div style="display:none[^>]*>/, "")));
+  assert(!/\blenders?\b/i.test(m.text), "house word is funders");
 });

@@ -45,7 +45,7 @@ Deno.test(
 Deno.test(
   "email: with a number, the merchant is told all three ways and the sign-off carries it",
   () => {
-    const m = inviteEmail({ ...base, repPhone: "(908) 765-8526" });
+    const m = inviteEmail({ ...base, kind: "options", repPhone: "(908) 765-8526" });
     assert(
       m.text.includes(
         `Questions? Reply to this email, email us directly at ${DIRECT_EMAIL}, or call or text me at 908-765-8526.`,
@@ -59,7 +59,7 @@ Deno.test(
 );
 
 Deno.test("email: without a number it says so in two ways and invents none", () => {
-  const m = inviteEmail(base);
+  const m = inviteEmail({ ...base, kind: "options" });
   assertEquals(
     contactLine(""),
     `Questions? Reply to this email, or email us directly at ${DIRECT_EMAIL}.`,
@@ -70,11 +70,15 @@ Deno.test("email: without a number it says so in two ways and invents none", () 
 });
 
 Deno.test("email: every kind and the finish email carry it", () => {
-  for (const kind of ["apply", "thanks", "later", "options", "offer"] as const) {
+  for (const kind of ["thanks", "later", "options", "offer"] as const) {
     const m = inviteEmail({ ...base, kind, repPhone: "9087658526" });
     assert(m.text.includes("call or text me at 908-765-8526"), kind);
     assert(m.text.includes(DIRECT_EMAIL), kind);
   }
+  // the application email signs off with the rep's number and address (Stevie, 12-17)
+  const a = inviteEmail({ ...base, repPhone: "9087658526" });
+  assert(a.text.includes("Call or text me") && a.text.includes("908-765-8526 · " + DIRECT_EMAIL));
+  assert(a.html.includes('href="tel:+19087658526"'));
   const f = finishEmail({
     firstName: "Dana",
     businessName: "Vella Interiors",

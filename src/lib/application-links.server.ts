@@ -358,6 +358,16 @@ export async function repBySlug(svc: Svc, slug: string): Promise<Rep | null> {
  */
 const facing = (r: Rep) => ({ name: r.name, title: r.title, user_id: r.user_id });
 
+/** The amount on a saved application draft (the answers a rep filled in on the call), if any. */
+const draftAmount = (d: unknown): unknown =>
+  d && typeof d === "object" ? (d as { request?: { amount?: unknown } }).request?.amount : null;
+
+/** The rep's signature details for the application email: title and their own address. */
+const signature = async (svc: Svc, r: Rep) => ({
+  repTitle: r.title,
+  repEmail: await emailOf(svc, r.user_id).catch(() => null),
+});
+
 /** The address the rep's application emails are copied to: whoever the rep reports to. */
 export async function ccFor(svc: Svc, rep: Rep | null): Promise<string | null> {
   if (!rep?.lead) return null;
@@ -524,7 +534,9 @@ export async function applicationInvites(request: Request): Promise<Response> {
     // the caller's own client: a rep only finds links sent for them
     const found = await who.client
       .from("application_invites" as never)
-      .select("id,rep_slug,email,phone,first_name,business_name,submitted_at,note,engine_lead_id")
+      .select(
+        "id,rep_slug,email,phone,first_name,business_name,submitted_at,note,engine_lead_id,draft",
+      )
       .eq("id", body.invite_id)
       .maybeSingle();
     const inv = found.data as {
@@ -537,6 +549,7 @@ export async function applicationInvites(request: Request): Promise<Response> {
       submitted_at: string | null;
       note: string | null;
       engine_lead_id: number | null;
+      draft: unknown;
     } | null;
     // a team lead reads the links their team sent; stopping or resending one is its sender's
     if (!inv || !ownRow(isAdmin, ownSlug, inv.rep_slug))
@@ -646,6 +659,9 @@ export async function applicationInvites(request: Request): Promise<Response> {
       businessName: inv.business_name ?? "",
       repName: facing(rep).name,
       repPhone: rep.phone,
+      ...(await signature(svc, rep)),
+      amount: draftAmount(inv.draft),
+      resend: true,
       note,
       url,
       legalName: SITE.legalName,
@@ -925,6 +941,7 @@ export async function applicationInvites(request: Request): Promise<Response> {
       businessName: business,
       repName: facing(rep).name,
       repPhone: rep.phone,
+      ...(await signature(svc, rep)),
       note,
       url,
       legalName: SITE.legalName,
@@ -1301,6 +1318,8 @@ export async function applicationDraft(request: Request): Promise<Response> {
       businessName: inv.business_name ?? "",
       repName: facing(rep).name,
       repPhone: rep.phone,
+      ...(await signature(svc, rep)),
+      amount: draftAmount(inv.draft),
       note: "",
       // Start application opens the paper form, so the merchant gets the same paper form
       url:
@@ -2061,7 +2080,7 @@ export async function finishApplicationNudge(request: Request): Promise<Response
   const [appRow, details, recent] = await Promise.all([
     svc
       .from("applications")
-      .select("id,user_id,rep_slug,first_name,business_name,email,phone,utm")
+      .select("id,user_id,rep_slug,first_name,business_name,email,phone,utm,amount_requested")
       .eq("id", appId)
       .maybeSingle(),
     svc
@@ -2087,6 +2106,7 @@ export async function finishApplicationNudge(request: Request): Promise<Response
     business_name: string | null;
     email: string | null;
     phone: string | null;
+    amount_requested: number | string | null;
   } | null;
   if (!app) return json(404, { error: "We couldn't find that file." });
   if (details.data) return json(409, { error: "This file already has the full application." });
@@ -2125,6 +2145,8 @@ export async function finishApplicationNudge(request: Request): Promise<Response
         businessName: app.business_name ?? "",
         repName: name,
         repPhone: rep?.phone ?? null,
+        ...(rep ? await signature(svc, rep) : {}),
+        amount: app.amount_requested,
         note: "",
         url: link.url,
         legalName: SITE.legalName,

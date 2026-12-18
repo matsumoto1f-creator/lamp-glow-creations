@@ -5,6 +5,7 @@
 //
 // Merchant copy: never the word "loan".
 import { b64 } from "./funder-send.ts";
+import { requestText } from "./request-amount.ts";
 
 export const LINK_TTL_DAYS = 30;
 /** Per request, so one click can't send hundreds of emails. */
@@ -330,10 +331,22 @@ export function inviteEmail(opts: {
   kind?: EmailKind;
   /** The rep's number for the sign-off, when Lamp has one. */
   repPhone?: string | null;
+  /** The application email only: the amount talked about (left out unless it is a real request). */
+  amount?: unknown;
+  /** The application email only: the rep's title and own address for the signature. */
+  repTitle?: string | null;
+  repEmail?: string | null;
+  /** The application email only: a second send of the same link, where "Good talking with you
+   * today" would be untrue. */
+  resend?: boolean;
 }): { subject: string; text: string; html: string } {
-  const hi = opts.firstName.trim() ? `Hi ${opts.firstName.trim()},` : "Hi,";
+  const firstName = plainCaps(opts.firstName);
+  const businessName = plainCaps(opts.businessName);
+  if ((opts.kind ?? "apply") === "apply")
+    return applicationEmail({ ...opts, firstName, businessName });
+  const hi = firstName ? `Hi ${firstName},` : "Hi,";
   const w = emailWords(opts.kind ?? "apply", {
-    businessName: opts.businessName,
+    businessName,
     url: opts.url,
     ...(opts.filled ? { filled: true } : {}),
   });
@@ -375,11 +388,11 @@ export function finishEmail(opts: {
   legalName: string;
   address: string;
 }): { subject: string; text: string; html: string } {
-  const biz = opts.businessName.trim();
+  const biz = plainCaps(opts.businessName);
   const forBiz = biz ? ` for ${biz}` : "";
   const url = `${opts.site.replace(/\/$/, "")}/account`;
   return renderEmail({
-    hi: opts.firstName.trim() ? `Hi ${opts.firstName.trim()},` : "Hi,",
+    hi: plainCaps(opts.firstName) ? `Hi ${plainCaps(opts.firstName)},` : "Hi,",
     subject: `Finish your Lamp application${forBiz}`,
     body: [
       `Thanks for checking your options with Lamp. To get you real offers, funders need the full application${forBiz}: the business and owner details, and your signature.`,
@@ -416,9 +429,9 @@ export function reminderEmail(opts: {
   legalName: string;
   address: string;
 }): { subject: string; text: string; html: string } {
-  const biz = opts.businessName.trim();
+  const biz = plainCaps(opts.businessName);
   const forBiz = biz ? ` for ${biz}` : "";
-  const first = opts.firstName.trim();
+  const first = plainCaps(opts.firstName);
   const body =
     opts.n === 1
       ? [
@@ -447,6 +460,266 @@ export function reminderEmail(opts: {
     ].filter(Boolean),
     footerLink: { text: "Don't want reminders?", label: "Stop them", url: opts.stopUrl },
   });
+}
+
+/** Words kept in capitals when an all-caps name is put back into normal capitals. */
+const KEEP_CAPS = new Set([
+  "LLC",
+  "LLP",
+  "LP",
+  "PLLC",
+  "PC",
+  "DBA",
+  "USA",
+  "II",
+  "III",
+  "IV",
+  "CPA",
+  "MD",
+  "DDS",
+]);
+
+/**
+ * "THE PETCLUB MIRAMAR LLC" as "The Petclub Miramar LLC" (Stevie, 2026-12-17: "Show the business
+ * name in normal capitals, not all caps"). Only a name typed all in capitals changes; "McDonald's
+ * of NJ" stays as it was typed.
+ */
+export function plainCaps(raw: string | null | undefined): string {
+  const s = (raw ?? "").replace(/\s+/g, " ").trim();
+  if (!/[A-Z]/.test(s) || s !== s.toUpperCase()) return s;
+  return s
+    .split(" ")
+    .map((w) => {
+      if (KEEP_CAPS.has(w.replace(/[^A-Z]/g, "")) || /\d/.test(w)) return w;
+      return w
+        .toLowerCase()
+        .replace(/(^|[-'’/&(.])([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
+    })
+    .join(" ");
+}
+
+/** Lamp's calling line (Google Voice, Asad 2026-11-20): shown when the rep has no number of their own. */
+export const LAMP_PHONE = "908-765-8526";
+
+type Bit = [text: string, bold: boolean];
+
+/**
+ * The application email, rebuilt to Stevie's standard (2026-12-17, lamp-application-email-example.html):
+ * the Lamp mark, a headline, the business and the amount talked about, one button, what happens
+ * next, where their information goes, and the rep's full signature. Tables and inline styles only,
+ * so it holds up in Gmail, Outlook and Apple Mail. No amount: the amount box and the amount words
+ * are left out, never a blank. No rep number: Lamp's line, never a made-up one.
+ */
+function applicationEmail(o: {
+  firstName: string;
+  businessName: string;
+  repName: string;
+  note: string;
+  url: string;
+  legalName: string;
+  address: string;
+  filled?: boolean;
+  repPhone?: string | null;
+  amount?: unknown;
+  repTitle?: string | null;
+  repEmail?: string | null;
+  resend?: boolean;
+}): { subject: string; text: string; html: string } {
+  const first = o.firstName;
+  const biz = o.businessName;
+  const amt = requestText(o.amount);
+  const rep = o.repName.replace(/\s+/g, " ").trim() || "The Lamp team";
+  const repFirst = rep.split(" ")[0];
+  const ownPhone = fmtPhone(o.repPhone);
+  const phone = ownPhone || LAMP_PHONE;
+  const tel = phone.replace(/\D/g, "");
+  const mail = (o.repEmail ?? "").trim().toLowerCase() || DIRECT_EMAIL;
+  const title = (o.repTitle ?? "").replace(/\s+/g, " ").trim();
+  const role = title ? `${title}, Lamp Capital Group` : "Lamp Capital Group";
+  const forBiz = biz ? ` for ${biz}` : "";
+  const bizBits: Bit[] = biz
+    ? [
+        [" for ", false],
+        [biz, true],
+      ]
+    : [];
+
+  const subject = o.filled
+    ? `Your Lamp application${forBiz}: ready to sign`
+    : `Your Lamp application${forBiz}`;
+  const your = first ? `${first}, your` : "Your";
+  const headline = o.filled
+    ? `${your} application is filled in and ready to sign.`
+    : `${your} application is ready to sign.`;
+  const preheader = `Ten minutes, signed right on the page. It comes straight to ${repFirst}.`;
+  // the opening as parts, so the text and the HTML say the same thing
+  const opening: Bit[] = o.note.trim()
+    ? [[o.note.trim(), false]]
+    : o.filled
+      ? [
+          ["Here is the application", false],
+          ...bizBits,
+          [
+            " we filled in together on the phone. Check everything over and add your SSN and date of birth (we don't save those for you), then sign.",
+            false,
+          ],
+        ]
+      : [
+          [
+            o.resend
+              ? "Here is the application"
+              : "Good talking with you today. Here is the application",
+            false,
+          ],
+          ...bizBits,
+          ...(amt
+            ? ([
+                [", so I can get you options on the ", false],
+                [amt, true],
+                [" we talked about.", false],
+              ] as Bit[])
+            : ([[", so I can get you options.", false]] as Bit[])),
+        ];
+  const button = o.filled ? "Check and sign" : "Open my application";
+  const steps: [string, string][] = [
+    o.filled
+      ? [
+          "Check it over and sign on the page.",
+          "Add your SSN and date of birth first. No printing, no scanning.",
+        ]
+      : ["Fill it in and sign on the page.", "No printing, no scanning."],
+    [
+      "Add your last four months of business bank statements.",
+      o.filled
+        ? "Upload them before you sign, or reply to this email with them later."
+        : "Upload them at the end, or reply to this email with them later.",
+    ],
+    ["It comes straight to me.", "I go through it and call you with your options."],
+  ];
+  const privacy = "Your information goes only to Lamp and the funders we match you with.";
+  const stuck = ownPhone
+    ? "Stuck on anything? Call or text me, or just reply to this email."
+    : "Stuck on anything? Call us, or just reply to this email.";
+  const stop = `You're getting this because you spoke with ${repFirst} at Lamp. Not interested? Reply "stop" and we won't email you again.`;
+  const legal = [o.legalName, o.address].filter(Boolean).join(" · ");
+
+  const text = [
+    headline,
+    "",
+    opening.map(([t]) => t).join(""),
+    "",
+    ...(biz || amt
+      ? [
+          [biz && `Business: ${biz}`, amt && `Amount discussed: ${amt}`]
+            .filter(Boolean)
+            .join("\r\n"),
+          "",
+        ]
+      : []),
+    `${o.filled ? "Check and sign your application" : "Open your application"}: ${o.url}`,
+    "About ten minutes, on your phone or computer.",
+    "",
+    "What to expect",
+    ...steps.map(([a, b], i) => `${i + 1}. ${a} ${b}`),
+    "",
+    privacy,
+    "",
+    stuck,
+    "",
+    rep,
+    role,
+    `${phone} · ${mail}`,
+    "",
+    stop,
+    [legal, "getlamp.app"].filter(Boolean).join(" · "),
+  ].join("\r\n");
+
+  const F = "Arial,Helvetica,sans-serif";
+  const SERIF = "Georgia,'Times New Roman',serif";
+  const strong = (t: string) => `<strong style="color:#0e1711;">${esc(t)}</strong>`;
+  const openHtml = opening.map(([t, b]) => (b ? strong(t) : esc(t))).join("");
+  const cell = (label: string, value: string, divider: boolean) =>
+    `<td class="lamp-col" width="50%" valign="top" style="padding:18px 20px;${divider ? "border-right:1px solid #dfe8db;" : ""}">
+<p style="margin:0 0 4px 0;font-family:${F};font-size:11px;line-height:16px;color:#6b7a70;letter-spacing:1.4px;text-transform:uppercase;">${label}</p>
+<p style="margin:0;font-family:${F};font-size:16px;line-height:22px;color:#0e1711;font-weight:bold;">${esc(value)}</p>
+</td>`;
+  const summary =
+    biz || amt
+      ? `<tr><td class="lamp-pad" style="padding:28px 40px 0 40px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f8f3;border:1px solid #dfe8db;border-radius:12px;"><tr>
+${[biz ? cell("Business", biz, !!amt) : "", amt ? cell("Amount discussed", amt, false) : ""].join("")}
+</tr></table>
+</td></tr>`
+      : "";
+  const dot = (n: number, last: boolean) =>
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" width="30" height="30" style="width:30px;height:30px;border-radius:15px;background-color:${last ? "#2f7d42" : "#0e1711"};font-family:${F};font-size:14px;line-height:30px;color:#ffffff;font-weight:bold;">${n}</td></tr></table>`;
+  const stepRows = steps
+    .map(([a, b], i) => {
+      const last = i === steps.length - 1;
+      const pad = last ? "" : "padding:0 0 18px 0;";
+      return `<tr><td width="44" valign="top" style="${pad}">${dot(i + 1, last)}</td>
+<td valign="top" style="${pad}font-family:${F};font-size:15px;line-height:23px;color:#33403a;">${strong(a)}<br>${esc(b)}</td></tr>`;
+    })
+    .join("\n");
+  const link = "color:#2f7d42;text-decoration:none;font-weight:bold;";
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
+<title>${esc(subject)}</title>
+<style>@media only screen and (max-width:520px){.lamp-pad{padding-left:22px!important;padding-right:22px!important}.lamp-col{display:block!important;width:auto!important;border-right:0!important}.lamp-h1{font-size:26px!important;line-height:33px!important}}</style>
+</head>
+<body style="margin:0;padding:0;background-color:#eef1ec;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eef1ec;">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef1ec;"><tr><td align="center" style="padding:36px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #dfe5dc;">
+<tr><td class="lamp-pad" style="background-color:#0e1711;padding:26px 40px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="font-family:${SERIF};font-size:24px;line-height:28px;color:#ffffff;letter-spacing:0.2px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#4fa35f;vertical-align:middle;margin-right:10px;"></span><span style="vertical-align:middle;">Lamp<span style="color:#4fa35f;">.</span></span></td>
+<td align="right" style="font-family:${F};font-size:11px;line-height:16px;color:#9fb3a4;letter-spacing:1.6px;text-transform:uppercase;">Funding application</td>
+</tr></table></td></tr>
+<tr><td style="height:3px;line-height:3px;font-size:0;background-color:#4fa35f;">&nbsp;</td></tr>
+<tr><td class="lamp-pad" style="padding:40px 40px 0 40px;">
+<p style="margin:0 0 10px 0;font-family:${F};font-size:12px;line-height:16px;color:#3f8a4e;letter-spacing:1.6px;text-transform:uppercase;font-weight:bold;">Ready when you are</p>
+<h1 class="lamp-h1" style="margin:0;font-family:${SERIF};font-size:30px;line-height:38px;color:#0e1711;font-weight:normal;">${esc(headline)}</h1>
+</td></tr>
+<tr><td class="lamp-pad" style="padding:20px 40px 0 40px;font-family:${F};font-size:16px;line-height:26px;color:#33403a;">${openHtml}</td></tr>
+${summary}
+<tr><td align="center" class="lamp-pad" style="padding:30px 40px 0 40px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#2f7d42" style="border-radius:10px;">
+<a href="${esc(o.url)}" style="display:inline-block;padding:17px 44px;font-family:${F};font-size:17px;line-height:20px;color:#ffffff;font-weight:bold;text-decoration:none;border-radius:10px;">${esc(button)} &rarr;</a>
+</td></tr></table>
+<p style="margin:12px 0 0 0;font-family:${F};font-size:13px;line-height:18px;color:#6b7a70;">About ten minutes, on your phone or computer.</p>
+</td></tr>
+<tr><td class="lamp-pad" style="padding:36px 40px 0 40px;">
+<p style="margin:0 0 16px 0;font-family:${F};font-size:12px;line-height:16px;color:#6b7a70;letter-spacing:1.6px;text-transform:uppercase;font-weight:bold;">What to expect</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+${stepRows}
+</table></td></tr>
+<tr><td class="lamp-pad" style="padding:28px 40px 0 40px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-left:3px solid #4fa35f;"><tr>
+<td style="padding:4px 0 4px 16px;font-family:${F};font-size:14px;line-height:22px;color:#4a5850;">${esc(privacy)}</td>
+</tr></table></td></tr>
+<tr><td class="lamp-pad" style="padding:34px 40px 0 40px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e6ebe3;"><tr><td style="padding:26px 0 0 0;">
+<p style="margin:0 0 16px 0;font-family:${F};font-size:15px;line-height:23px;color:#33403a;">${esc(stuck)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td valign="top" width="64"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" width="50" height="50" style="width:50px;height:50px;border-radius:25px;background-color:#0e1711;font-family:${SERIF};font-size:20px;line-height:50px;color:#ffffff;">${esc(rep.charAt(0).toUpperCase())}</td></tr></table></td>
+<td valign="top" style="font-family:${F};">
+<p style="margin:0;font-size:16px;line-height:22px;color:#0e1711;font-weight:bold;">${esc(rep)}</p>
+<p style="margin:0;font-size:13px;line-height:20px;color:#6b7a70;">${esc(role)}</p>
+<p style="margin:6px 0 0 0;font-size:14px;line-height:22px;color:#33403a;"><a href="tel:+1${tel}" style="${link}">${esc(phone)}</a> &nbsp;&middot;&nbsp; <a href="mailto:${esc(mail)}" style="${link}">${esc(mail)}</a></p>
+</td></tr></table>
+</td></tr></table></td></tr>
+<tr><td style="height:40px;line-height:40px;font-size:0;">&nbsp;</td></tr>
+<tr><td class="lamp-pad" style="background-color:#f7f9f6;border-top:1px solid #e6ebe3;padding:24px 40px;font-family:${F};font-size:12px;line-height:19px;color:#7b877f;">
+${esc(stop)}<br>
+${legal ? `${esc(legal)} &middot; ` : ""}<a href="https://getlamp.app" style="color:#4a5850;text-decoration:underline;">getlamp.app</a><br>
+Button not working? <a href="${esc(o.url)}" style="color:#4a5850;text-decoration:underline;">Open it here</a>.
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+  return { subject, text, html };
 }
 
 /** The mailbox Lamp's emails come from; merchants are told they can write to it directly. */

@@ -760,3 +760,56 @@ h3 {
 [data-theme="light"] .ll-member input[type="radio"] {
   color-scheme: light;
 }
+
+/* Page change: a short, light glow fade (router defaultViewTransition). */
+::view-transition-old(root) {
+  animation: lamp-page-out 160ms ease-in both;
+}
+::view-transition-new(root) {
+  animation: lamp-page-in 240ms ease-out both;
+}
+@keyframes lamp-page-out {
+  to {
+    opacity: 0;
+    filter: brightness(1.25);
+  }
+}
+@keyframes lamp-page-in {
+  from {
+    opacity: 0;
+    filter: brightness(1.35) drop-shadow(0 0 24px oklch(0.803 0.095 152.4 / 0.35));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* The hero sign's plain version strikes on by itself about a second after first paint. */
+@keyframes lamp-strike {
+  0%,
+  60% {
+    opacity: 0.18;
+    text-shadow: none;
+  }
+  64% {
+    opacity: 1;
+  }
+  67% {
+    opacity: 0.35;
+  }
+  72%,
+  100% {
+    opacity: 1;
+  }
+}
+.lamp-strike {
+  animation: lamp-strike 1.5s linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamp-strike {
+    animation: none;
+  }
+}

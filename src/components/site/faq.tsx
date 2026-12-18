@@ -12,6 +12,10 @@ export const FAQS: { q: string; a: string }[] = [
     a: "No. Lamp is a brokerage. We take your file to a network of third-party funders, bring back what they're willing to do, and lay the offers out side by side. The funder you pick is the one that funds you.",
   },
   {
+    q: "What kinds of funding can Lamp help with?",
+    a: "Working capital, SBA financing, lines of credit, term financing, equipment financing, invoice factoring and business credit cards. One application covers all of them, and we show you which ones fit your business.",
+  },
+  {
     q: "Does checking my options hurt my credit?",
     a: "No. The first questions on this site don't touch your credit and don't ask for your Social Security number. The full application does: it asks for each owner's Social Security number and date of birth, and signing it lets Lamp and the funders who review your file check your credit. Nothing goes to a funder until you sign.",
   },

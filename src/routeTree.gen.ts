@@ -15,6 +15,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as DiscordLinkRouteImport } from './routes/discord-link'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as FundingOptionsRouteImport } from './routes/funding-options'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OfferCheckRouteImport } from './routes/offer-check'
@@ -101,6 +102,11 @@ const DiscordLinkRoute = DiscordLinkRouteImport.update({
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FundingOptionsRoute = FundingOptionsRouteImport.update({
+  id: '/funding-options',
+  path: '/funding-options',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HowItWorksRoute = HowItWorksRouteImport.update({
@@ -397,6 +403,7 @@ export interface FileRoutesByFullPath {
   '/apply': typeof ApplyRoute
   '/discord-link': typeof DiscordLinkRoute
   '/faq': typeof FaqRoute
+  '/funding-options': typeof FundingOptionsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/offer-check': typeof OfferCheckRoute
@@ -462,6 +469,7 @@ export interface FileRoutesByTo {
   '/apply': typeof ApplyRoute
   '/discord-link': typeof DiscordLinkRoute
   '/faq': typeof FaqRoute
+  '/funding-options': typeof FundingOptionsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/offer-check': typeof OfferCheckRoute
@@ -528,6 +536,7 @@ export interface FileRoutesById {
   '/apply': typeof ApplyRoute
   '/discord-link': typeof DiscordLinkRoute
   '/faq': typeof FaqRoute
+  '/funding-options': typeof FundingOptionsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/offer-check': typeof OfferCheckRoute
@@ -595,6 +604,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/discord-link'
     | '/faq'
+    | '/funding-options'
     | '/how-it-works'
     | '/login'
     | '/offer-check'
@@ -660,6 +670,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/discord-link'
     | '/faq'
+    | '/funding-options'
     | '/how-it-works'
     | '/login'
     | '/offer-check'
@@ -725,6 +736,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/discord-link'
     | '/faq'
+    | '/funding-options'
     | '/how-it-works'
     | '/login'
     | '/offer-check'
@@ -791,6 +803,7 @@ export interface RootRouteChildren {
   ApplyRoute: typeof ApplyRoute
   DiscordLinkRoute: typeof DiscordLinkRoute
   FaqRoute: typeof FaqRoute
+  FundingOptionsRoute: typeof FundingOptionsRoute
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
   OfferCheckRoute: typeof OfferCheckRoute
@@ -887,6 +900,13 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/funding-options': {
+      id: '/funding-options'
+      path: '/funding-options'
+      fullPath: '/funding-options'
+      preLoaderRoute: typeof FundingOptionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/how-it-works': {
@@ -1327,6 +1347,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApplyRoute: ApplyRoute,
   DiscordLinkRoute: DiscordLinkRoute,
   FaqRoute: FaqRoute,
+  FundingOptionsRoute: FundingOptionsRoute,
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,
   OfferCheckRoute: OfferCheckRoute,

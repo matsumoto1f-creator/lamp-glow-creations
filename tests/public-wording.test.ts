@@ -20,6 +20,9 @@ import privacy from "../src/routes/privacy.tsx" with { type: "text" };
 import terms from "../src/routes/terms.tsx" with { type: "text" };
 import login from "../src/routes/login.tsx" with { type: "text" };
 import router from "../src/router.tsx" with { type: "text" };
+import fundingOptions from "../src/routes/funding-options.tsx" with { type: "text" };
+import neonSign from "../src/components/site/neon-sign.tsx" with { type: "text" };
+import homeCopy from "../src/content/home.ts" with { type: "text" };
 import layout from "../src/components/site/layout.tsx" with { type: "text" };
 import faqList from "../src/components/site/faq.tsx" with { type: "text" };
 import auth from "../src/components/site/auth.tsx" with { type: "text" };
@@ -48,6 +51,9 @@ const PUBLIC: Record<string, string> = {
   "src/routes/terms.tsx": terms,
   "src/routes/login.tsx": login,
   "src/router.tsx": router,
+  "src/routes/funding-options.tsx": fundingOptions,
+  "src/components/site/neon-sign.tsx": neonSign,
+  "src/content/home.ts": homeCopy,
   "src/components/site/layout.tsx": layout,
   "src/components/site/faq.tsx": faqList,
   "src/components/site/auth.tsx": auth,
@@ -115,8 +121,10 @@ Deno.test("no public page shows a lending word to visitors", () => {
 });
 
 Deno.test("the home page names the two products the way Lamp's emails do", () => {
-  assertEquals(home.includes('title: "Term financing"'), true);
-  assertEquals(home.includes('title: "SBA financing"'), true);
+  // The home page's product names come from src/content/home.ts since the 12-18 rebuild.
+  assertEquals(home.includes("PRODUCTS"), true);
+  assertEquals(homeCopy.includes('name: "Term financing"'), true);
+  assertEquals(homeCopy.includes('name: "SBA financing"'), true);
 });
 
 Deno.test("every page is either read by this test or listed as not public", () => {

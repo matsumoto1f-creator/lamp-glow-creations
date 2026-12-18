@@ -6,27 +6,29 @@ import {
   BadgeCheck,
   Clock,
   Landmark,
-  Receipt,
+  CreditCard,
   Repeat,
   ShieldCheck,
-  Truck,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { AMOUNT_OPTIONS } from "@/lib/apply";
 import { cn } from "@/lib/utils";
+import { conversion } from "@/lib/conversions";
 import { GOOGLE_SIGN_IN, SITE, seo } from "@/lib/site";
 import { btnGhost, btnPrimary, PageShell } from "@/components/site/layout";
 import { FAQS, FaqList } from "@/components/site/faq";
 import { LampOrb } from "@/components/site/lamp-orb";
+import { NeonSign } from "@/components/site/neon-sign";
+import { FUNDED_TYPES, MOTTO, PRODUCTS, TRACK_RECORD } from "@/content/home";
 
 export const Route = createFileRoute("/")({
   head: () =>
     seo({
       path: "/",
-      title: "Lamp — Working capital, made clear.",
+      title: "Lamp — One application, everything funding.",
       description:
-        "Lamp is a small-business working capital brokerage serving businesses across the U.S. Answer a few questions, see what you qualify for, and compare offers side by side in plain terms.",
+        "Working capital, SBA financing, lines of credit, term financing and business credit cards for small businesses across the U.S. One application, offers compared side by side in plain terms.",
     }),
   component: Index,
 });
@@ -38,6 +40,7 @@ function Index() {
       <Ticker />
       <HowItWorks />
       <FundingOptions />
+      <FundedShowcase />
       <OfferExplainer />
       <WhoItsFor />
       <FaqPreview />
@@ -102,17 +105,17 @@ function Hero() {
     <section className="pb-20 pt-10 sm:pt-16 lg:pb-28 lg:pt-20">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16">
         <div className="ll-shade relative min-w-0">
-          <Kicker className="rise">Working capital for real businesses · Nationwide</Kicker>
+          <Kicker className="rise">{MOTTO}</Kicker>
           <h1 className="rise mt-6 font-display text-[3rem] font-bold leading-[0.96] tracking-[-0.045em] [animation-delay:60ms] sm:text-7xl lg:text-[5.6rem]">
-            Working capital,
+            Funding to grow{" "}
             <em className="block pb-[0.06em] font-serif text-[1.04em] font-normal italic tracking-[-0.03em] text-leaf-hi">
-              made clear.
+              your business.
             </em>
           </h1>
           <p className="rise mt-6 max-w-xl text-lg leading-relaxed text-mist [animation-delay:120ms] sm:text-xl">
-            Answer a few quick questions and see what your business could qualify for. We shop your
-            file to our funder network and lay the offers out side by side, in dollars, readable on
-            your phone between jobs.
+            Working capital, SBA, lines of credit, term financing and business credit cards. Answer
+            a few quick questions, and we shop your file to our network of funders and lay the
+            offers out side by side, in dollars.
           </p>
 
           <div className={cn(glass, "rise mt-8 max-w-xl p-5 [animation-delay:180ms] sm:p-6")}>
@@ -125,6 +128,7 @@ function Hero() {
                 <Link
                   key={o.id}
                   to="/apply"
+                  onClick={() => conversion("apply_click", { from: "home" })}
                   search={{ amount: o.id }}
                   className="grid min-h-12 place-items-center rounded-xl bg-white/5 px-2 text-center text-[0.95rem] font-semibold ring-1 ring-white/10 transition hover:-translate-y-px hover:bg-leaf/15 hover:ring-leaf/70"
                 >
@@ -133,6 +137,7 @@ function Hero() {
               ))}
               <Link
                 to="/apply"
+                onClick={() => conversion("apply_click", { from: "home" })}
                 className="grid min-h-12 place-items-center rounded-xl bg-leaf px-2 text-center text-[0.95rem] font-semibold text-ink transition hover:brightness-110"
               >
                 Not sure yet
@@ -172,7 +177,10 @@ function Hero() {
             label="Your call"
             value="Say no anytime"
           />
-          <OfferSheet />
+          <NeonSign
+            text="LAMP"
+            className="aspect-[4/5] w-full overflow-hidden rounded-[1.4rem] ring-1 ring-white/10 sm:aspect-[5/4] lg:aspect-[4/5]"
+          />
         </div>
       </div>
     </section>
@@ -210,99 +218,6 @@ function ProofCard({
         )}
         {value}
       </span>
-    </div>
-  );
-}
-
-const SAMPLE_AMOUNT = 50_000;
-const SAMPLE_OFFERS = [
-  { name: "Funder A", factor: 1.28, months: 12, freq: "daily" },
-  { name: "Funder B", factor: 1.22, months: 9, freq: "weekly" },
-  { name: "Funder C", factor: 1.35, months: 18, freq: "weekly" },
-] as const;
-
-function OfferSheet() {
-  const [picked, setPicked] = useState(1);
-  const o = SAMPLE_OFFERS[picked] ?? SAMPLE_OFFERS[1];
-  const payback = SAMPLE_AMOUNT * o.factor;
-  const payment = payback / paymentsIn(o.months, o.freq);
-
-  return (
-    <div className={cn(glass, "p-5 sm:p-6")}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-display text-[1.05rem] font-bold">Your offers, side by side</p>
-          <p className="text-sm text-dim">
-            {usd(SAMPLE_AMOUNT)} requested · {SAMPLE_OFFERS.length} offers back
-          </p>
-        </div>
-        <span className="rounded-full px-2.5 py-1.5 font-mono text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-dim ring-1 ring-white/12">
-          Example
-        </span>
-      </div>
-
-      <div className="mt-5 grid gap-2" role="radiogroup" aria-label="Sample offers">
-        {SAMPLE_OFFERS.map((x, i) => {
-          const on = i === picked;
-          return (
-            <button
-              key={x.name}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => setPicked(i)}
-              className={cn(
-                "grid grid-cols-[1fr_auto] items-center gap-3 rounded-xl px-4 py-3 text-left ring-1 transition",
-                on ? "bg-leaf/10 ring-2 ring-leaf" : "bg-white/5 ring-white/10 hover:ring-white/25",
-              )}
-            >
-              <span>
-                <span className="block font-display text-[0.95rem] font-semibold">{x.name}</span>
-                <span className="block text-sm text-dim">
-                  {x.months} months · {x.freq} payments
-                </span>
-              </span>
-              <span className="text-right">
-                <span className="block font-mono text-xl font-semibold tabular-nums tracking-tight">
-                  {x.factor.toFixed(2)}
-                </span>
-                <span className="block font-mono text-[0.6rem] font-medium uppercase tracking-[0.14em] text-dim">
-                  factor
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-3 rounded-xl bg-ink px-4 py-4 ring-1 ring-white/5">
-        <p className="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-leaf">
-          What {o.name} means in dollars
-        </p>
-        <dl className="mt-3 grid grid-cols-3 gap-3">
-          <div>
-            <dt className="text-xs text-dim">You get</dt>
-            <dd className="font-mono text-lg font-semibold tabular-nums tracking-tight">
-              {usd(SAMPLE_AMOUNT)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-dim">You pay back</dt>
-            <dd className="font-mono text-lg font-semibold tabular-nums tracking-tight">
-              {usd(payback)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-dim">Each {o.freq === "daily" ? "weekday" : "week"}</dt>
-            <dd className="font-mono text-lg font-semibold tabular-nums tracking-tight">
-              {usd(payment)}
-            </dd>
-          </div>
-        </dl>
-      </div>
-      <p className="mt-4 text-[0.8rem] leading-relaxed text-dim">
-        Sample terms for illustration. Real offers depend on your business and the funder's review.
-      </p>
     </div>
   );
 }
@@ -461,42 +376,17 @@ function Step({
 
 /* ---------------------------------------------------------------------------------------------- */
 
-const OPTIONS: { icon: LucideIcon; title: string; body: string }[] = [
-  {
-    icon: Wallet,
-    title: "Working capital",
-    body: "Funding sized to your sales, for payroll, bills, and slow seasons.",
-  },
-  {
-    icon: Banknote,
-    title: "Term financing",
-    body: "A fixed amount paid back over months, with a set payment schedule.",
-  },
-  {
-    icon: Repeat,
-    title: "Lines of credit",
-    body: "Draw what you need, when you need it, and only pay on what you use.",
-  },
-  {
-    icon: Truck,
-    title: "Equipment financing",
-    body: "Trucks, ovens, lifts, chairs. The equipment itself helps secure it.",
-  },
-  {
-    icon: Receipt,
-    title: "Invoice factoring",
-    body: "Turn unpaid invoices into cash now instead of waiting 30–90 days.",
-  },
-  {
-    icon: Landmark,
-    title: "SBA financing",
-    body: "Longer terms and lower costs for established businesses that can wait.",
-  },
-];
+// Stevie's five products (12-18 call), in his order. Words live in src/content/home.ts.
+const PRODUCT_ICONS: LucideIcon[] = [Wallet, Landmark, Repeat, Banknote, CreditCard];
+const OPTIONS: { icon: LucideIcon; title: string; body: string }[] = PRODUCTS.map((p, k) => ({
+  icon: PRODUCT_ICONS[k] ?? Wallet,
+  title: p.name,
+  body: p.short,
+}));
 
-// Six products around the orb: one application at the centre, every kind of funding around it.
+// The products around the orb: one application at the centre, every kind of funding around it.
 const hubPoint = (k: number) => {
-  const a = ((-90 + k * 60) * Math.PI) / 180;
+  const a = ((-90 + (k * 360) / OPTIONS.length) * Math.PI) / 180;
   return { x: 50 + 41 * Math.cos(a), y: 50 + 41 * Math.sin(a) };
 };
 
@@ -509,14 +399,23 @@ function FundingOptions() {
       <div className="grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
           <SectionHead
-            kicker="Funding options"
-            title="One application."
-            accent="Every kind of funding."
+            kicker="Products"
+            title="One application,"
+            accent="everything funding."
             body="You don't need to know which product fits. Tell us about the business and we'll show you what's realistic across all of these."
           />
-          <Link to="/apply" className={cn(btnPrimary, "mt-8")}>
-            Check my options <ArrowRight className="size-4" />
-          </Link>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              to="/apply"
+              onClick={() => conversion("apply_click", { from: "home" })}
+              className={btnPrimary}
+            >
+              Check my options <ArrowRight className="size-4" />
+            </Link>
+            <Link to="/funding-options" className={btnGhost}>
+              How each one works
+            </Link>
+          </div>
         </div>
 
         <div
@@ -561,7 +460,7 @@ function FundingOptions() {
                 {shown ? shown.title : "One application"}
               </p>
               <p className="mt-1.5 min-h-[3.6em] text-[0.8rem] leading-snug text-mist">
-                {shown ? shown.body : "Six kinds of funding. Point at one to see what it's for."}
+                {shown ? shown.body : "Five kinds of funding. Point at one to see what it's for."}
               </p>
             </div>
           </div>
@@ -848,11 +747,42 @@ function WhoItsFor() {
               </li>
             ))}
           </ul>
-          <Link to="/apply" className={btnPrimary}>
+          <Link
+            to="/apply"
+            onClick={() => conversion("apply_click", { from: "home" })}
+            className={btnPrimary}
+          >
             Start with a few questions <ArrowRight className="size-4" />
           </Link>
         </div>
       </div>
+    </section>
+  );
+}
+
+function FundedShowcase() {
+  return (
+    <section id="funded" className="mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32">
+      <SectionHead
+        kicker="Businesses we've funded"
+        title="Real businesses,"
+        accent="real growth."
+        body={
+          TRACK_RECORD
+            ? `Our team has helped businesses raise over ${TRACK_RECORD}. A few of the kinds of businesses Lamp has funded:`
+            : "A few of the kinds of businesses Lamp has funded. Names are kept private."
+        }
+      />
+      <ul className="mt-10 flex flex-wrap gap-2.5">
+        {FUNDED_TYPES.map((t) => (
+          <li
+            key={t}
+            className={cn(glassSm, "px-4 py-2.5 font-display text-[0.95rem] font-semibold")}
+          >
+            {t}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -921,7 +851,11 @@ function FinalCta() {
       <p className="mx-auto mt-5 max-w-md text-lg text-mist">
         A few questions, about a minute, and no effect on your credit.
       </p>
-      <Link to="/apply" className={cn(btnPrimary, "mt-9 px-8 py-4 text-base")}>
+      <Link
+        to="/apply"
+        onClick={() => conversion("apply_click", { from: "home" })}
+        className={cn(btnPrimary, "mt-9 px-8 py-4 text-base")}
+      >
         Check my options <ArrowRight className="size-4" />
       </Link>
     </section>

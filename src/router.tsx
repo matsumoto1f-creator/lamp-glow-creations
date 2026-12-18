@@ -9,6 +9,9 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // A short glow fade between pages (styles.css, ::view-transition); browsers without view
+    // transitions just change page.
+    defaultViewTransition: true,
     defaultPreloadStaleTime: 0,
   });
 

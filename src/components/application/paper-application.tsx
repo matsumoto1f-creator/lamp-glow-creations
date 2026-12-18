@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { conversion } from "@/lib/conversions";
 import { visitHeaders } from "@/lib/visit-headers";
 import { ChevronLeft, ChevronRight, Loader2, PenLine, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -295,6 +296,7 @@ export function PaperApplication({
       const utm = Object.fromEntries([...params].filter(([k]) => k.startsWith("utm_")));
       // tried again once on a 5xx or no answer (postStart); a 400 is shown to the person; a change
       // to the contact boxes tries again after anything that didn't save
+      conversion("offer_check_started", { form: "pdf" });
       void postStart(() =>
         fetch("/api/application/start", {
           method: "POST",
@@ -429,6 +431,7 @@ export function PaperApplication({
     }
     saveClaim(out.claim_token);
     clearDraft(key);
+    conversion("offer_check_submitted", { form: "pdf" });
 
     // the signed PDF, with what the database stamped, goes with the file for funders; if this
     // fails staff build the same PDF from the saved answers

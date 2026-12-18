@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { conversion } from "@/lib/conversions";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ export function Wordmark({ size = "lg" }: { size?: "lg" | "sm" }) {
 const NAV = [
   { label: "How it works", to: "/how-it-works" },
   { label: "Offer Check", to: "/offer-check" },
-  { label: "Funding options", to: "/", hash: "options" },
+  { label: "Funding options", to: "/funding-options" },
   { label: "FAQ", to: "/faq" },
   { label: "About", to: "/about" },
 ] as const;
@@ -108,7 +109,7 @@ export function SiteHeader({
               <Link
                 key={n.label}
                 to={n.to}
-                {...("hash" in n ? { hash: n.hash } : {})}
+                {...("hash" in n ? { hash: n.hash as string } : {})}
                 className="transition hover:text-paper"
                 activeProps={{ className: "text-paper" }}
                 activeOptions={{ includeHash: true }}
@@ -129,7 +130,11 @@ export function SiteHeader({
           </Link>
           {user && <SignOut />}
           {!minimal && (
-            <Link to="/application" className={cn(btnPrimary, "hidden px-5 py-2.5 sm:inline-flex")}>
+            <Link
+              to="/application"
+              onClick={() => conversion("apply_click", { from: "header" })}
+              className={cn(btnPrimary, "px-3.5 py-2 text-sm sm:px-5 sm:py-2.5 sm:text-base")}
+            >
               Check my options
             </Link>
           )}
@@ -165,7 +170,7 @@ export function SiteHeader({
             <Link
               key={n.label}
               to={n.to}
-              {...("hash" in n ? { hash: n.hash } : {})}
+              {...("hash" in n ? { hash: n.hash as string } : {})}
               onClick={() => setOpen(false)}
               className="block border-b border-white/10 py-4 text-base font-medium text-paper"
             >
@@ -272,7 +277,7 @@ export function SiteFooter() {
             { label: "Check my options", to: "/application" },
             { label: "How it works", to: "/how-it-works" },
             { label: "Check an offer you have", to: "/offer-check" },
-            { label: "Funding options", to: "/", hash: "options" },
+            { label: "Funding options", to: "/funding-options" },
           ]}
         />
         <FooterCol

@@ -94,8 +94,15 @@ export function NeonSign({
         window.setTimeout(() => engine.setLit(on), wait);
         const ro = new ResizeObserver(() => engine.resize());
         ro.observe(canvas);
+        // On the home deck the sign's panel goes inert while another panel is showing: stop drawing.
+        const panel = canvas.closest(".lx-slide");
+        const mo = new MutationObserver(() => {
+          engine.offstage = !!panel?.hasAttribute("inert");
+        });
+        if (panel) mo.observe(panel, { attributes: true, attributeFilter: ["inert"] });
         dispose = () => {
           ro.disconnect();
+          mo.disconnect();
           engine.dispose();
         };
       } catch (error) {

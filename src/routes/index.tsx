@@ -3,10 +3,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, Clock, ShieldCheck } from "lucide-react";
 import { AMOUNT_OPTIONS } from "@/lib/apply";
 import { cn } from "@/lib/utils";
-import { startScenes } from "@/lib/scenes";
+import { startDeck } from "@/lib/deck";
 import { conversion } from "@/lib/conversions";
 import { seo } from "@/lib/site";
-import { btnGhost, btnPrimary, PageShell } from "@/components/site/layout";
+import { btnGhost, btnPrimary, PageShell, SiteFooter } from "@/components/site/layout";
 import { FAQS, FaqList } from "@/components/site/faq";
 import { LampOrb } from "@/components/site/lamp-orb";
 import { NeonSign, type NeonPoster } from "@/components/site/neon-sign";
@@ -59,22 +59,63 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  // each section below the hero comes in as its own scene (src/lib/scenes.ts, styles.css "Scenes")
-  useEffect(() => startScenes(), []);
+  // The page is a deck of full-screen panels, not a scroll (src/lib/deck.ts, styles.css "Deck").
+  // Without script it stays a plain page with every section on it.
+  const deck = useRef<HTMLDivElement>(null);
+  useEffect(() => (deck.current ? startDeck(deck.current) : undefined), []);
   return (
-    <PageShell tone="night" className="lx-wall">
-      <Hero />
-      {/* The wall the sign hangs on keeps going down the whole page (Asad, 2026-12-18). */}
-      <div className="lx-wall-run">
-        <Funded />
-        <SideBySide />
-        <Products />
-        <OfferExplainer />
-        <Ready />
-        <FaqPreview />
-        <FinalCta />
+    <PageShell tone="night" className="lx-wall" footer={false}>
+      {/* The wall the sign hangs on runs behind every panel (Asad, 2026-12-18). */}
+      <div ref={deck} className="lx-deck">
+        <Slide title="Lamp" hero>
+          <Hero />
+        </Slide>
+        <Slide title="Businesses we've funded">
+          <Funded />
+        </Slide>
+        <Slide title="How it works">
+          <SideBySide />
+        </Slide>
+        <Slide title="Products">
+          <Products />
+        </Slide>
+        <Slide title="Payback calculator">
+          <OfferExplainer />
+        </Slide>
+        <Slide title="Who it's for">
+          <Ready />
+        </Slide>
+        <Slide title="Questions">
+          <FaqPreview />
+        </Slide>
+        <Slide title="Check your options" end>
+          <FinalCta />
+          <SiteFooter />
+        </Slide>
       </div>
     </PageShell>
+  );
+}
+
+/** One full-screen panel of the deck, on its own stretch of the brick wall. */
+function Slide({
+  title,
+  hero,
+  end,
+  children,
+}: {
+  title: string;
+  hero?: boolean;
+  end?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn("lx-slide", hero ? "lx-slide-hero" : "lx-wall-run", end && "lx-slide-end")}
+      data-title={title}
+    >
+      <div className="lx-slide-in">{children}</div>
+    </div>
   );
 }
 
@@ -226,7 +267,7 @@ function Funded() {
       style={{ "--lx-seam": "2.75rem" } as CSSProperties}
     >
       <SceneLight />
-      <div className="mx-auto max-w-6xl px-5 pb-24 pt-20 sm:px-6 sm:pb-32 sm:pt-28">
+      <div className="lx-pad mx-auto max-w-6xl px-5 pb-24 pt-20 sm:px-6 sm:pb-32 sm:pt-28">
         <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
           <div>
             <Label n="01">Track record</Label>

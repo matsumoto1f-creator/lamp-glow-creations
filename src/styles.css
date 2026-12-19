@@ -1152,10 +1152,9 @@ h3 {
 }
 
 /* The home page's brick wall: the same wall the LAMP sign hangs on (a tile cut from the engine's own
-   render, public/images/lamp-brick.webp, 336x168 = four bricks by four courses, 1.4 KB) runs behind
-   every section under the hero and behind the footer. It sits above the page's dot field (which the
-   shell paints on fixed layers), under a night scrim that keeps body text readable, with soft pools
-   of jade light down the wall as if more lamps hung further along it. No script, one tiny image. */
+   render, public/images/lamp-brick.webp, 336x168 = four bricks by four courses, 1.4 KB) behind every
+   panel after the hero, under a night scrim that keeps body text readable, with a soft pool of jade
+   light on each panel as if another lamp hung further along. No script, one tiny image. */
 .lx-wall {
   --lx-brick: url("/images/lamp-brick.webp");
   --lx-brick-size: 184px 92px;
@@ -1170,20 +1169,18 @@ h3 {
   z-index: 2;
   background-color: #04100a;
   background-image:
-    linear-gradient(180deg, rgb(4 10 7 / 0.97) 0, rgb(4 10 7 / 0) 20rem),
-    radial-gradient(70rem 38rem at 85% 1200px, rgb(53 242 143 / 0.12), transparent 70%),
-    radial-gradient(60rem 34rem at 8% 2700px, rgb(53 242 143 / 0.1), transparent 70%),
-    radial-gradient(70rem 40rem at 82% 4200px, rgb(53 242 143 / 0.1), transparent 70%),
+    radial-gradient(70rem 40rem at 84% 16%, rgb(53 242 143 / 0.11), transparent 70%),
     linear-gradient(rgb(3 9 6 / 0.62), rgb(3 9 6 / 0.62)), var(--lx-brick);
-  background-size: auto, auto, auto, auto, auto, var(--lx-brick-size);
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: auto, auto, var(--lx-brick-size);
+  background-repeat: no-repeat, no-repeat, repeat;
 }
-.lx-wall > footer {
-  position: relative;
-  z-index: 2;
-  background-color: #04100a;
-  background-image: linear-gradient(rgb(3 9 6 / 0.72), rgb(3 9 6 / 0.72)), var(--lx-brick);
-  background-size: auto, var(--lx-brick-size);
+.lx-wall-run:nth-child(odd) {
+  background-image:
+    radial-gradient(64rem 36rem at 10% 30%, rgb(53 242 143 / 0.1), transparent 70%),
+    linear-gradient(rgb(3 9 6 / 0.62), rgb(3 9 6 / 0.62)), var(--lx-brick);
+}
+.lx-wall-run footer {
+  background-color: rgb(3 9 6 / 0.78);
 }
 /* plain text sitting straight on the wall gets a soft local shadow so it stays crisp over grout */
 .lx-wall-run h2,
@@ -1205,11 +1202,7 @@ h3 {
   color: color-mix(in oklab, var(--color-dim) 45%, var(--color-mist));
 }
 
-/* Scenes: every home section after the hero comes in as its own scene. A neon tube hangs in the seam
-   above it; when the section scrolls in (src/lib/scenes.ts) the tube flickers on like a sign
-   striking, the brick under it takes the glow, and the panel lights up beneath. data-scene:
-   none = plain and lit (server render, reduced motion), "dark" = waiting below the fold, "on" =
-   lighting now, "lit" = was on screen at load. Only opacity and transform animate, and only once. */
+/* The neon tube that hangs above each section, and the pool of light it throws on the brick. */
 .lx-scene {
   position: relative;
   isolation: isolate;
@@ -1230,7 +1223,6 @@ h3 {
   height: 26rem;
   transform: translateX(-50%);
 }
-/* the pool of light on the brick under the tube */
 .lx-scene-light::before {
   content: "";
   position: absolute;
@@ -1258,84 +1250,280 @@ h3 {
     0 0 22px 3px rgb(53 242 143 / 0.45),
     0 0 70px 12px rgb(53 242 143 / 0.16);
 }
-/* unlit: the glass tube is just visible, the wall under it is dark, the panel waits */
-.lx-scene[data-scene="dark"] .lx-tube {
-  opacity: 0.12;
+
+/* Deck: the home page as full-screen panels, never a scroll (src/lib/deck.ts). The script turns it
+   on with .lx-deck-on; without script, or before it runs, the panels are plain sections on a normal
+   page. The window is locked; each panel is a full-screen layer on the wall, only the current one is
+   visible, and a panel taller than the screen scrolls inside itself. The moves themselves (the tube
+   sweep, the old panel dropping back, the new one flickering on) run in deck.ts on opacity,
+   transform and clip-path only. */
+.lx-deck-root,
+.lx-deck-root body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
-.lx-scene[data-scene="dark"] .lx-scene-light::before {
+.lx-deck-on {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+.lx-deck-on > .lx-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--lx-head, 4.5rem);
+  scroll-padding-top: var(--lx-head, 4.5rem);
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pinch-zoom;
+  visibility: hidden;
+}
+.lx-deck-on > .lx-slide::-webkit-scrollbar {
+  display: none;
+}
+.lx-deck-on > .lx-slide.is-tall {
+  touch-action: pan-y pinch-zoom;
+}
+.lx-deck-on > .lx-slide[data-active],
+.lx-deck-on > .lx-slide[data-leaving] {
+  visibility: visible;
+}
+.lx-deck-on > .lx-slide[data-leaving] {
+  z-index: 1;
+}
+.lx-deck-on > .lx-slide[data-entering] {
+  z-index: 2;
+}
+.lx-deck-on > .lx-slide:focus {
+  outline: none;
+}
+/* the hero panel starts under the header on the plain page too, so the page doesn't jump when the
+   deck switches on */
+.lx-slide-hero {
+  margin-top: calc(-1 * var(--lx-head, 76px));
+  padding-top: var(--lx-head, 76px);
+  background-color: #04100a;
+}
+.lx-deck-on .lx-slide-in {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-block: auto;
+  padding-block: 2rem 4.75rem;
+}
+.lx-deck-on .lx-slide-in > section {
+  padding-bottom: 0;
+}
+.lx-deck-on .lx-pad {
+  padding-block: 0;
+}
+/* the light warms up on the brick once a panel is lit */
+.lx-deck-on > .lx-wall-run::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 42% at 50% 0%, rgb(53 242 143 / 0.16), transparent 72%);
   opacity: 0;
+  transition: opacity 1.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.lx-scene[data-scene="dark"] > :not(.lx-scene-light) {
-  opacity: 0.05;
-  transform: translateY(18px);
+.lx-deck-on > .lx-wall-run[data-lit]::before {
+  opacity: 1;
 }
-.lx-scene[data-scene="on"] .lx-tube {
-  animation: lx-tube-on 900ms linear both;
+/* the hero panel is the sign itself, edge to edge under the header */
+.lx-deck-on > .lx-slide-hero .lx-slide-in,
+.lx-deck-on > .lx-slide-end .lx-slide-in {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
 }
-.lx-scene[data-scene="on"] .lx-scene-light::before {
-  animation: lx-pool-on 1400ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
+.lx-deck-on .lx-hero {
+  flex: 1;
+  min-height: 34rem;
 }
-.lx-scene[data-scene="on"] > :not(.lx-scene-light) {
-  animation: lx-panel-on 1200ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
+.lx-deck-on .lx-fin {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: 3rem;
 }
-@keyframes lx-tube-on {
-  0% {
-    opacity: 0.12;
-  }
-  8% {
-    opacity: 1;
-  }
-  12% {
-    opacity: 0.18;
-  }
-  20% {
-    opacity: 0.95;
-  }
-  24% {
-    opacity: 0.3;
-  }
-  34%,
-  100% {
-    opacity: 1;
+/* the scroll-driven reveals belong to the scrolling page; in the deck the panel's own entrance does it */
+.lx-deck-on .lx-reveal,
+.lx-deck-on .lx-brighten,
+.lx-deck-on .lx-hero-out,
+.lx-deck-on .lx-rule,
+.lx-deck-on .lx-fin::before {
+  animation: none;
+}
+
+/* the tube that sweeps between panels, and the breath of green as it passes */
+.lx-deck-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.lx-deck-tube {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  margin-top: -1.5px;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #c9ffe0 10%,
+    #f4fff8 50%,
+    #c9ffe0 90%,
+    transparent
+  );
+  box-shadow:
+    0 0 8px 2px rgb(53 242 143 / 0.95),
+    0 0 36px 8px rgb(53 242 143 / 0.5),
+    0 0 140px 40px rgb(53 242 143 / 0.22);
+  will-change: transform, opacity;
+}
+.lx-deck-wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(120% 70% at 50% 50%, rgb(53 242 143 / 0.1), transparent 70%);
+}
+
+/* the rail of dots (one per panel) and the next-panel button */
+.lx-deck-rail {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  right: max(10px, env(safe-area-inset-right, 0px));
+  display: none;
+  flex-direction: column;
+  transform: translateY(-50%);
+}
+@media (min-width: 640px) {
+  .lx-deck-rail {
+    display: flex;
   }
 }
-@keyframes lx-pool-on {
-  from {
-    opacity: 0;
+.lx-deck-dot {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 999px;
+}
+.lx-deck-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.32);
+  transition:
+    height 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.3s;
+}
+.lx-deck-dot:hover::before {
+  background: rgb(255 255 255 / 0.7);
+}
+.lx-deck-dot[aria-current]::before {
+  height: 20px;
+  background: var(--lx-jade, #35f28f);
+  box-shadow: 0 0 10px rgb(53 242 143 / 0.8);
+}
+.lx-deck-dot:focus-visible {
+  outline: 2px solid var(--lx-jade, #35f28f);
+  outline-offset: 1px;
+}
+.lx-deck-next {
+  position: absolute;
+  z-index: 6;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 1rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgb(4 16 10 / 0.72);
+  color: var(--color-mist);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.lx-deck-next:hover {
+  color: #fff;
+}
+.lx-deck-next:focus-visible {
+  outline: 2px solid var(--lx-jade, #35f28f);
+  outline-offset: 2px;
+}
+.lx-deck-next svg {
+  color: var(--lx-jade, #35f28f);
+}
+/* on the hero the cue sits in the corner, clear of the amount picker; on a phone the hero's own
+   copy fills the bottom, so the cue waits for the next panel */
+.lx-deck-on[data-at="0"] .lx-deck-next {
+  right: max(16px, env(safe-area-inset-right, 0px));
+  left: auto;
+  transform: none;
+}
+@media (max-width: 1023px) {
+  .lx-deck-on[data-at="0"] .lx-deck-next {
+    display: none;
   }
 }
-@keyframes lx-panel-on {
+@media (prefers-reduced-motion: no-preference) {
+  .lx-deck-next svg {
+    animation: lx-nudge 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+}
+@keyframes lx-nudge {
   0%,
-  14% {
-    opacity: 0.05;
-    transform: translateY(18px);
-  }
-  18% {
-    opacity: 0.6;
-  }
-  22% {
-    opacity: 0.2;
+  60%,
+  100% {
+    transform: none;
   }
   30% {
-    opacity: 0.85;
-  }
-  34% {
-    opacity: 0.5;
-  }
-  44%,
-  100% {
-    opacity: 1;
-  }
-  100% {
-    transform: none;
+    transform: translateY(3px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .lx-scene[data-scene] > :not(.lx-scene-light),
-  .lx-scene[data-scene] .lx-tube,
-  .lx-scene[data-scene] .lx-scene-light::before {
-    opacity: 1;
+.lx-deck-next[hidden] {
+  display: none;
+}
+/* on a phone the cue is a small round button in the corner, so it never sits on a panel's words */
+@media (max-width: 639px) {
+  .lx-deck-next {
+    right: max(14px, env(safe-area-inset-right, 0px));
+    left: auto;
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
     transform: none;
-    animation: none;
+  }
+  .lx-deck-next-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

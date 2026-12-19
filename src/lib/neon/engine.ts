@@ -88,6 +88,8 @@ export class Engine {
   private dpr: number;
   private signDirty = true;
   private frozen = false;
+  /** Set while the sign's panel is off screen (the home deck), so it draws nothing. */
+  offstage = false;
   private grab: { id: number; x: number; y: number; at: number; pulled: boolean } | null = null;
   private touchLook: number | null = null;
   private frames = 0;
@@ -232,7 +234,7 @@ export class Engine {
       this.raf = requestAnimationFrame(tick);
       const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
       this.last = now;
-      if (this.frozen || document.hidden || !this.built) return;
+      if (this.frozen || this.offstage || document.hidden || !this.built) return;
       this.owed += dt;
 
       const busy = this.busy();

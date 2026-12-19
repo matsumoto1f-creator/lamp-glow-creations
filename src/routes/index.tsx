@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, Clock, ShieldCheck } from "lucide-react";
 import { AMOUNT_OPTIONS } from "@/lib/apply";
 import { cn } from "@/lib/utils";
+import { startScenes } from "@/lib/scenes";
 import { conversion } from "@/lib/conversions";
 import { seo } from "@/lib/site";
 import { btnGhost, btnPrimary, PageShell } from "@/components/site/layout";
@@ -58,17 +59,31 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  // each section below the hero comes in as its own scene (src/lib/scenes.ts, styles.css "Scenes")
+  useEffect(() => startScenes(), []);
   return (
-    <PageShell tone="night">
+    <PageShell tone="night" className="lx-wall">
       <Hero />
-      <Funded />
-      <SideBySide />
-      <Products />
-      <OfferExplainer />
-      <Ready />
-      <FaqPreview />
-      <FinalCta />
+      {/* The wall the sign hangs on keeps going down the whole page (Asad, 2026-12-18). */}
+      <div className="lx-wall-run">
+        <Funded />
+        <SideBySide />
+        <Products />
+        <OfferExplainer />
+        <Ready />
+        <FaqPreview />
+        <FinalCta />
+      </div>
     </PageShell>
+  );
+}
+
+/** The neon tube that hangs in the seam above a scene, and the pool of light it throws on the brick. */
+function SceneLight() {
+  return (
+    <span aria-hidden="true" className="lx-scene-light">
+      <span className="lx-tube" />
+    </span>
   );
 }
 
@@ -205,7 +220,12 @@ function Hero() {
 
 function Funded() {
   return (
-    <section id="funded" className="lx-sheet">
+    <section
+      id="funded"
+      className="lx-scene relative"
+      style={{ "--lx-seam": "2.75rem" } as CSSProperties}
+    >
+      <SceneLight />
       <div className="mx-auto max-w-6xl px-5 pb-24 pt-20 sm:px-6 sm:pb-32 sm:pt-28">
         <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
           <div>
@@ -354,7 +374,11 @@ function SideBySide() {
     ],
   ] as const;
   return (
-    <section id="how-it-works" className="mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32">
+    <section
+      id="how-it-works"
+      className="lx-scene relative mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32"
+    >
+      <SceneLight />
       <div className="grid items-start gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
         <div>
           <SectionHead
@@ -398,7 +422,11 @@ function SideBySide() {
 
 function Products() {
   return (
-    <section id="options" className="mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32">
+    <section
+      id="options"
+      className="lx-scene relative mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32"
+    >
+      <SceneLight />
       <SectionHead
         n="03"
         label="Products"
@@ -459,7 +487,8 @@ function OfferExplainer() {
   const ring = 2 * Math.PI * 42;
 
   return (
-    <section className="mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32">
+    <section className="lx-scene relative mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32">
+      <SceneLight />
       <SectionHead
         n="04"
         label="Payback calculator"
@@ -648,7 +677,11 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
 
 function Ready() {
   return (
-    <section id="who-its-for" className="mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32">
+    <section
+      id="who-its-for"
+      className="lx-scene relative mx-auto max-w-6xl px-5 pb-24 sm:px-6 sm:pb-32"
+    >
+      <SceneLight />
       <div className="grid items-start gap-12 lg:grid-cols-[1.1fr_0.9fr]">
         <SectionHead
           n="05"
@@ -689,7 +722,8 @@ function Ready() {
 
 function FaqPreview() {
   return (
-    <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-24 sm:px-6 sm:pb-32 lg:grid-cols-[0.8fr_1.2fr]">
+    <section className="lx-scene relative mx-auto grid max-w-6xl gap-10 px-5 pb-24 sm:px-6 sm:pb-32 lg:grid-cols-[0.8fr_1.2fr]">
+      <SceneLight />
       <div>
         <SectionHead
           n="06"
@@ -709,7 +743,11 @@ function FaqPreview() {
 
 function FinalCta() {
   return (
-    <section className="lx-fin px-5 py-28 text-center sm:px-6 sm:py-40">
+    <section
+      className="lx-scene lx-fin px-5 py-28 text-center sm:px-6 sm:py-40"
+      style={{ "--lx-seam": "1.5rem" } as CSSProperties}
+    >
+      <SceneLight />
       <LampOrb className="mx-auto size-16" />
       <h2 className="lx-reveal mx-auto mt-6 max-w-[14ch] font-serif text-[2.6rem] font-normal leading-[1] tracking-[-0.03em] sm:text-7xl">
         See what your business <em className="italic text-leaf-hi">qualifies for.</em>

@@ -340,8 +340,11 @@ export function PageShell({
   member = false,
   themeToggle,
   wide = false,
+  className,
 }: {
   children: ReactNode;
+  /** Extra classes on the page's outer box (the home page puts its brick wall there). */
+  className?: string;
   /** Header and page at full window width (the staff portal). */
   wide?: boolean;
   minimalHeader?: boolean;
@@ -373,6 +376,7 @@ export function PageShell({
     <div
       className={cn(
         "font-body relative flex min-h-screen flex-col overflow-x-clip antialiased",
+        className,
         night
           ? cn(
               "ll-night isolate bg-night text-paper",

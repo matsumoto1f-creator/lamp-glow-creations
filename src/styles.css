@@ -835,26 +835,46 @@ h3 {
   color-scheme: light;
 }
 
-/* Page change: a short, light glow fade (router defaultViewTransition). */
+/* Page change: through the neon. The old page brightens and goes, the screen passes through a
+   green glow, as if the sign had flared, and the new page comes up out of it (router
+   defaultViewTransition). Compositor-only: opacity, filter and the overlay's own colour. */
+::view-transition {
+  animation: lamp-neon-through 620ms linear both;
+}
 ::view-transition-old(root) {
-  animation: lamp-page-out 160ms ease-in both;
+  animation: lamp-page-out 260ms cubic-bezier(0.7, 0, 0.84, 0) both;
 }
 ::view-transition-new(root) {
-  animation: lamp-page-in 240ms ease-out both;
+  animation: lamp-page-in 420ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+}
+@keyframes lamp-neon-through {
+  0% {
+    background-color: rgb(4 16 10 / 0);
+  }
+  38% {
+    background-color: rgb(40 214 124 / 0.32);
+  }
+  52% {
+    background-color: rgb(4 16 10 / 0.9);
+  }
+  100% {
+    background-color: rgb(4 16 10 / 0);
+  }
 }
 @keyframes lamp-page-out {
   to {
     opacity: 0;
-    filter: brightness(1.25);
+    filter: brightness(1.7) saturate(1.3);
   }
 }
 @keyframes lamp-page-in {
   from {
     opacity: 0;
-    filter: brightness(1.35) drop-shadow(0 0 24px oklch(0.803 0.095 152.4 / 0.35));
+    filter: brightness(1.5) drop-shadow(0 0 28px oklch(0.803 0.095 152.4 / 0.45));
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition,
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none;
@@ -1025,17 +1045,6 @@ h3 {
       linear-gradient(90deg, rgb(4 10 7 / 0.75) 0%, transparent 52%);
   }
 }
-/* the next section slides up over the hero as a sheet */
-.lx-sheet {
-  position: relative;
-  z-index: 2;
-  margin-top: -2.25rem;
-  border-radius: 28px 28px 0 0;
-  background: color-mix(in oklab, var(--color-night) 92%, #35f28f 3%);
-  box-shadow:
-    0 -1px 0 rgb(255 255 255 / 0.12),
-    0 -30px 60px -20px rgb(0 0 0 / 0.7);
-}
 .lx-fin {
   position: relative;
   overflow: clip;
@@ -1139,5 +1148,194 @@ h3 {
   .lx-meter > span,
   .lx-filelight {
     transition: none;
+  }
+}
+
+/* The home page's brick wall: the same wall the LAMP sign hangs on (a tile cut from the engine's own
+   render, public/images/lamp-brick.webp, 336x168 = four bricks by four courses, 1.4 KB) runs behind
+   every section under the hero and behind the footer. It sits above the page's dot field (which the
+   shell paints on fixed layers), under a night scrim that keeps body text readable, with soft pools
+   of jade light down the wall as if more lamps hung further along it. No script, one tiny image. */
+.lx-wall {
+  --lx-brick: url("/images/lamp-brick.webp");
+  --lx-brick-size: 184px 92px;
+}
+@media (min-width: 768px) {
+  .lx-wall {
+    --lx-brick-size: 300px 150px;
+  }
+}
+.lx-wall-run {
+  position: relative;
+  z-index: 2;
+  background-color: #04100a;
+  background-image:
+    linear-gradient(180deg, rgb(4 10 7 / 0.97) 0, rgb(4 10 7 / 0) 20rem),
+    radial-gradient(70rem 38rem at 85% 1200px, rgb(53 242 143 / 0.12), transparent 70%),
+    radial-gradient(60rem 34rem at 8% 2700px, rgb(53 242 143 / 0.1), transparent 70%),
+    radial-gradient(70rem 40rem at 82% 4200px, rgb(53 242 143 / 0.1), transparent 70%),
+    linear-gradient(rgb(3 9 6 / 0.62), rgb(3 9 6 / 0.62)), var(--lx-brick);
+  background-size: auto, auto, auto, auto, auto, var(--lx-brick-size);
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+}
+.lx-wall > footer {
+  position: relative;
+  z-index: 2;
+  background-color: #04100a;
+  background-image: linear-gradient(rgb(3 9 6 / 0.72), rgb(3 9 6 / 0.72)), var(--lx-brick);
+  background-size: auto, var(--lx-brick-size);
+}
+/* plain text sitting straight on the wall gets a soft local shadow so it stays crisp over grout */
+.lx-wall-run h2,
+.lx-wall-run h3,
+.lx-wall-run p,
+.lx-wall-run li {
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.6);
+}
+.lx-wall-run .ll-glass h2,
+.lx-wall-run .ll-glass h3,
+.lx-wall-run .ll-glass p,
+.lx-wall-run .ll-glass li {
+  text-shadow: none;
+}
+/* the dimmest label grey reads about 3.9:1 on the brightest bricks; lift it on the wall to about 5.5:1 */
+.lx-wall-run .text-dim,
+.lx-wall-run .lx-label,
+.lx-wall-run .lx-index {
+  color: color-mix(in oklab, var(--color-dim) 45%, var(--color-mist));
+}
+
+/* Scenes: every home section after the hero comes in as its own scene. A neon tube hangs in the seam
+   above it; when the section scrolls in (src/lib/scenes.ts) the tube flickers on like a sign
+   striking, the brick under it takes the glow, and the panel lights up beneath. data-scene:
+   none = plain and lit (server render, reduced motion), "dark" = waiting below the fold, "on" =
+   lighting now, "lit" = was on screen at load. Only opacity and transform animate, and only once. */
+.lx-scene {
+  position: relative;
+  isolation: isolate;
+  --lx-seam: -3rem;
+}
+@media (min-width: 640px) {
+  .lx-scene {
+    --lx-seam: -4rem;
+  }
+}
+.lx-scene-light {
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: var(--lx-seam);
+  width: min(100vw, 72rem);
+  height: 26rem;
+  transform: translateX(-50%);
+}
+/* the pool of light on the brick under the tube */
+.lx-scene-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(50% 60% at 50% 0%, rgb(53 242 143 / 0.15), transparent 72%);
+}
+.lx-tube {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: min(68%, 46rem);
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #c9ffe0 18%,
+    #eafff2 50%,
+    #c9ffe0 82%,
+    transparent
+  );
+  box-shadow:
+    0 0 6px 1px rgb(53 242 143 / 0.9),
+    0 0 22px 3px rgb(53 242 143 / 0.45),
+    0 0 70px 12px rgb(53 242 143 / 0.16);
+}
+/* unlit: the glass tube is just visible, the wall under it is dark, the panel waits */
+.lx-scene[data-scene="dark"] .lx-tube {
+  opacity: 0.12;
+}
+.lx-scene[data-scene="dark"] .lx-scene-light::before {
+  opacity: 0;
+}
+.lx-scene[data-scene="dark"] > :not(.lx-scene-light) {
+  opacity: 0.05;
+  transform: translateY(18px);
+}
+.lx-scene[data-scene="on"] .lx-tube {
+  animation: lx-tube-on 900ms linear both;
+}
+.lx-scene[data-scene="on"] .lx-scene-light::before {
+  animation: lx-pool-on 1400ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
+}
+.lx-scene[data-scene="on"] > :not(.lx-scene-light) {
+  animation: lx-panel-on 1200ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
+}
+@keyframes lx-tube-on {
+  0% {
+    opacity: 0.12;
+  }
+  8% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0.18;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  24% {
+    opacity: 0.3;
+  }
+  34%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes lx-pool-on {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lx-panel-on {
+  0%,
+  14% {
+    opacity: 0.05;
+    transform: translateY(18px);
+  }
+  18% {
+    opacity: 0.6;
+  }
+  22% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  34% {
+    opacity: 0.5;
+  }
+  44%,
+  100% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-scene[data-scene] > :not(.lx-scene-light),
+  .lx-scene[data-scene] .lx-tube,
+  .lx-scene[data-scene] .lx-scene-light::before {
+    opacity: 1;
+    transform: none;
+    animation: none;
   }
 }
